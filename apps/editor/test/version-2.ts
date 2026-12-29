@@ -90,7 +90,8 @@ export class Editor2 extends EditorPage {
       else {
         const { state } = vats.view;
         const doc = state.schema.nodeFromJSON(value);
-        vats.view.dispatch(state.tr.replaceWith(0, state.doc.content.size, doc.content));
+        // As one step for undo, like opening a file.
+        vats.view.dispatch(state.tr.replaceWith(0, state.doc.content.size, doc.content).setMeta("alone", true));
       }
       vats.view.focus();
     }, content);
@@ -98,8 +99,16 @@ export class Editor2 extends EditorPage {
     await this.caret("end");
   }
 
+  /** One paragraph for each text. HTML would drop the empty ones. */
+  lines(...texts: string[]) {
+    const content = texts.map((text) => ({ type: "paragraph", ...(text && { content: [{ type: "text", text }] }) }));
+    return this.setContent({ type: "doc", content });
+  }
+
   /** Puts the cursor at the start or end of the page, or into the block that reads exactly this. */
   async caret(where: "start" | "end" | { in: string; at?: number }, until?: number) {
+    // Just after focusing, ProseMirror takes a jump to the start for a mistake of Chrome, and undoes it.
+    if (where === "start" || (typeof where === "object" && where.at === 0)) await this.page.waitForTimeout(200);
     await this.page.evaluate(
       ([where, until]) => {
         const { view } = window.vats;
@@ -115,7 +124,8 @@ export class Editor2 extends EditorPage {
         const range = document.createRange();
         const set = (pos: number, side: number) => view.domAtPos(pos, side);
         if (typeof where === "object") {
-          const [start, end] = [set(from, 1), set(until === undefined ? from : from - (where.at ?? 0) + until, -1)];
+          const start = set(from, 1);
+          const end = until === undefined ? start : set(from - (where.at ?? 0) + until, -1);
           range.setStart(start.node, start.offset);
           range.setEnd(end.node, end.offset);
         } else {
