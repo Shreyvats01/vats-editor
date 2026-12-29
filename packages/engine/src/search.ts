@@ -130,5 +130,7 @@ export class Search {
     const { view } = this.#linked;
     const { tr } = view.state;
     view.dispatch(tr.setSelection(TextSelection.create(tr.doc, match.from, match.to)).scrollIntoView());
+    // ProseMirror only scrolls while the page has the focus, and people search from a field next to it.
+    if (!view.hasFocus()) view.dom.querySelector(".vats-match-current")?.scrollIntoView({ block: "nearest" });
   }
 }
