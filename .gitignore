@@ -48,6 +48,11 @@ dist/**
 packages/*/dist
 
 .turbo
-/test-results/
-/playwright-report/
-/playwright/.cache/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Rust
+/target
+packages/engine/wasm
+packages/engine/lab/dist

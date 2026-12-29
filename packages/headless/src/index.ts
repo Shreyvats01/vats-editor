@@ -86,6 +86,8 @@ export {
   formatCss,
   formatSql,
   defaultFormatCode,
+  canFormatCode,
+  formatCodeBlock,
 } from "./utils";
 
 // Store and Atoms

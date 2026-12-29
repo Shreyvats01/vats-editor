@@ -74,6 +74,7 @@ export const LinkSelector = ({ open, onOpenChange }: LinkSelectorProps) => {
             ref={inputRef}
             type="text"
             placeholder="Paste a link..."
+            aria-label="Link address"
             className="h-8 text-xs flex-1"
             defaultValue={editor.getAttributes("link").href || ""}
           />
@@ -82,6 +83,7 @@ export const LinkSelector = ({ open, onOpenChange }: LinkSelectorProps) => {
               size="icon"
               variant="outline"
               type="button"
+              aria-label="Remove link"
               className="h-8 w-8 text-destructive hover:bg-destructive/10"
               onClick={() => {
                 editor.chain().focus().unsetLink().run();
@@ -92,7 +94,7 @@ export const LinkSelector = ({ open, onOpenChange }: LinkSelectorProps) => {
               <Trash className="h-3.5 w-3.5" />
             </Button>
           ) : (
-            <Button size="icon" className="h-8 w-8 shrink-0">
+            <Button size="icon" aria-label="Apply link" className="h-8 w-8 shrink-0">
               <Check className="h-3.5 w-3.5" />
             </Button>
           )}

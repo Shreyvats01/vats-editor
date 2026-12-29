@@ -1,0 +1,15 @@
+[package]
+name = "vats-core"
+description = "Document engine of Vats Editor: applies edits, runs commands and records undo history"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Exact version: the comparison tests in packages/engine vouch for this release only.
+prosemirror = "=0.5.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "unbounded_depth"] }
+thiserror = "2"

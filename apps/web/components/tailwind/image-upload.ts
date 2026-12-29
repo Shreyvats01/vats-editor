@@ -6,7 +6,8 @@ const onUpload = (file: File) => {
     method: "POST",
     headers: {
       "content-type": file?.type || "application/octet-stream",
-      "x-vercel-filename": file?.name || "image.png",
+      // Headers only allow Latin characters, file names do not.
+      "x-vercel-filename": encodeURIComponent(file?.name || "image.png"),
     },
     body: file,
   });
@@ -26,10 +27,10 @@ const onUpload = (file: File) => {
           image.onerror = (err) => {
             reject(err);
           };
-          // No blob store configured
-        } else if (res.status === 401) {
+          // No blob store configured, or a static site without an upload server
+        } else if ([401, 404, 405].includes(res.status)) {
           resolve(file);
-          return "`BLOB_READ_WRITE_TOKEN` environment variable not found, reading image locally instead.";
+          return "No image storage is set up, so the image is kept inside the document.";
           // Unknown error
         } else {
           throw new Error("Error uploading image. Please try again.");

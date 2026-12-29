@@ -173,7 +173,7 @@ vats-editor/
 1. Fork and clone the repository.
 2. Create a feature branch: `git checkout -b feat/your-feature`.
 3. Commit your changes following [Conventional Commits](https://www.conventionalcommits.org/): `git commit -m 'feat(editor): add new extension'`.
-4. Ensure `pnpm typecheck` and `pnpm lint` pass with zero errors.
+4. Ensure `pnpm typecheck` and `pnpm lint` pass with zero errors, and that `pnpm build && pnpm test:e2e` passes.
 5. Push to your branch and submit a Pull Request.
 
 ---

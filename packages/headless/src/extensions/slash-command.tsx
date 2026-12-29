@@ -21,6 +21,7 @@ const Command = Extension.create({
     return {
       suggestion: {
         char: "/",
+        allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
         command: ({ editor, range, props }) => {
           props.command({ editor, range });
         },
@@ -43,19 +44,12 @@ const renderItems = (elementRef?: RefObject<Element> | null) => {
 
   return {
     onStart: (props: SuggestionProps) => {
+      if (props.editor.state.selection.$from.parent.type.spec.code) return;
+
       component = new ReactRenderer<EditorCommandOutRef, EditorCommandOutProps>(EditorCommandOut, {
         props,
         editor: props.editor,
       });
-
-      const { selection } = props.editor.state;
-
-      const parentNode = selection.$from.node(selection.$from.depth);
-      const blockType = parentNode.type.name;
-
-      if (blockType === "codeBlock") {
-        return false;
-      }
 
       // @ts-ignore
       popup = tippy("body", {
@@ -88,6 +82,8 @@ const renderItems = (elementRef?: RefObject<Element> | null) => {
     onExit: () => {
       popup?.[0]?.destroy();
       component?.destroy();
+      popup = null;
+      component = null;
     },
   };
 };
@@ -102,15 +98,12 @@ export interface SuggestionItem {
 
 export const createSuggestionItems = (items: SuggestionItem[]) => items;
 
-export const handleCommandNavigation = (event: KeyboardEvent) => {
-  if (["ArrowUp", "ArrowDown", "Enter"].includes(event.key)) {
-    const slashCommand = document.querySelector("[data-slash-command], #slash-command");
-    if (slashCommand) {
-      return true;
-    }
-  }
-  return false;
-};
+/**
+ * Does nothing. The slash command extension handles the arrow keys and Enter on its own, and
+ * returning `true` from a `keydown` handler stops it from seeing them.
+ * @deprecated Remove it from `editorProps.handleDOMEvents`.
+ */
+export const handleCommandNavigation = (_event: KeyboardEvent) => false;
 
 export { Command, renderItems };
 

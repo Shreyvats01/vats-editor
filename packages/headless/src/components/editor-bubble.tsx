@@ -1,4 +1,4 @@
-import { isNodeSelection, useCurrentEditor } from "@tiptap/react";
+import { EditorContext, isNodeSelection, useCurrentEditor, useEditorState } from "@tiptap/react";
 import { BubbleMenu, type BubbleMenuProps } from "@tiptap/react/menus";
 import { forwardRef, useMemo } from "react";
 import type { ReactNode } from "react";
@@ -31,6 +31,15 @@ export const EditorBubble = forwardRef<HTMLDivElement, EditorBubbleProps>(
 
     const shouldShow = customShouldShow ?? defaultShouldShow;
 
+    // Buttons read the editor through context, which stays the same object while the document changes.
+    // A new context value per transaction redraws them, but only while text is selected.
+    const revision = useEditorState({
+      editor: currentEditor,
+      selector: ({ editor, transactionNumber }) =>
+        !customShouldShow && editor?.state.selection.empty ? -1 : transactionNumber,
+    });
+    const context = useMemo(() => ({ editor: currentEditor }), [currentEditor, revision]);
+
     if (!currentEditor) return null;
 
     return (
@@ -42,7 +51,7 @@ export const EditorBubble = forwardRef<HTMLDivElement, EditorBubbleProps>(
           options={options}
           {...rest}
         >
-          {children}
+          <EditorContext.Provider value={context}>{children}</EditorContext.Provider>
         </BubbleMenu>
       </div>
     );

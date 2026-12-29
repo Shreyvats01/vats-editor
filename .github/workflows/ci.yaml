@@ -46,3 +46,9 @@ jobs:
 
       - name: 🧹 Lint with Biome
         run: pnpm lint
+
+      - name: 🌐 Install Browser for Tests
+        run: pnpm --filter vats-next-app exec playwright install --with-deps chromium
+
+      - name: 🎭 Browser Tests
+        run: pnpm test:e2e

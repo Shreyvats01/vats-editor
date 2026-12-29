@@ -5,6 +5,9 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const nextConfig = {
   output: isStaticExport ? "export" : undefined,
   basePath: basePath || undefined,
+  env: {
+    NEXT_PUBLIC_EDITOR_VERSION: require("../../packages/headless/package.json").version,
+  },
   images: {
     unoptimized: true,
   },

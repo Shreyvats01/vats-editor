@@ -16,7 +16,9 @@ vats-editor/
 │   │   ├── src/extensions/   # Tiptap extensions (Mathematics, Twitter, UpdatedImage, CustomKeymap)
 │   │   ├── src/plugins/      # ProseMirror plugins (UploadImagesPlugin)
 │   │   └── src/utils/        # Jotai atoms, store, URL & Markdown helpers
+│   ├── engine/        # Link between the page and the Rust engine (private)
 │   └── tsconfig/      # Shared TypeScript configuration
+├── crates/            # Rust document engine and its WebAssembly bindings
 └── apps/
     └── web/           # Next.js 15 App Router demo application
 ```
@@ -43,7 +45,7 @@ vats-editor/
 
 - **Status**: Accepted
 - **Context**: Legacy rich text wrappers relied on a single module-level store singleton. When developers rendered multiple editors on the same page, typing in one editor triggered state updates and slash command dropdowns in the other. Additionally, global keydown listeners hijacked arrow keys from outside forms.
-- **Decision**: Introduce a per-instance Jotai store provided by `<EditorRoot store={...}>` and accessible via `EditorStoreContext`. Store instances and tunnel references are tracked via `WeakMap` objects keyed to the ProseMirror `Editor` instance. Keyboard events are delegated specifically to the active editor via `handleCommandNavigation`.
+- **Decision**: Introduce a per-instance Jotai store provided by `<EditorRoot store={...}>` and accessible via `EditorStoreContext`. Store instances and tunnel references are tracked via `WeakMap` objects keyed to the ProseMirror `Editor` instance. The slash command extension of the active editor handles its own keyboard events.
 - **Alternatives Considered**:
   - *Module-level global store*: Caused cross-editor race conditions and multi-editor state bugs.
   - *Standard React Context without Jotai*: Caused excessive re-renders of the entire editor tree on every keystroke.
@@ -86,3 +88,15 @@ vats-editor/
   - *Maintaining `@vats-editor/style` package*: Rejected due to redundant publishing and versioning overhead for static CSS.
 - **Consequences**: Cleaner package dependency graph, zero extra package maintenance, and instant support for over 100 community `highlight.js` themes.
 
+---
+
+### ADR-006: Rust Document Engine Behind the ProseMirror View
+
+- **Status**: Proposed, until typing is confirmed on real phones
+- **Context**: Version 2 needs one document engine for the browser and the server. Browsers only let JavaScript touch the page, and ProseMirror already handles how keyboards and input methods differ.
+- **Decision**: Keep the ProseMirror view for typing and mirror its document in a Rust engine compiled to WebAssembly. Edits go to the engine as steps, and commands and undo come back as steps. The page wins every disagreement.
+- **Alternatives Considered**:
+  - *Document in JavaScript, Rust for conversion only*: Kept as the fallback if typing fails on real phones.
+  - *Typing in Rust as well*: Rejected because every browser and keyboard quirk would have to be solved again.
+  - *C or C++*: Rejected for lack of a ProseMirror implementation, manual bindings and memory errors when opening untrusted files.
+- **Consequences**: The same tested engine can run on a server. Two copies of the document exist while editing, and contributors to the engine need Rust.

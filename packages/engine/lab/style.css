@@ -1,0 +1,151 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #101312);
+  --ink: light-dark(#131715, #eef2ef);
+  --quiet: light-dark(#5a645f, #a3aea8);
+  --line: light-dark(#dfe5e1, #2b322e);
+  --panel: light-dark(#0b6b45, #0d5a3b);
+  --on-panel: #ffffff;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--ink);
+  font: 17px / 1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+#check {
+  background: var(--panel);
+  color: var(--on-panel);
+  padding: 16px max(20px, 50vw - 360px) 18px;
+}
+#check h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  line-height: 1.15;
+}
+#check p,
+#check ol {
+  margin: 0 0 8px;
+}
+#check ol {
+  padding-left: 1.2em;
+}
+#check .count,
+#check .expected {
+  opacity: 0.86;
+  font-size: 15px;
+}
+button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--page);
+}
+.answers {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.answers button {
+  flex: 1;
+  border-color: rgb(255 255 255 / 0.55);
+}
+.answers button:first-child {
+  background: #ffffff;
+  color: #0a4a31;
+  font-weight: 600;
+}
+#check pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: 14px;
+  background: rgb(0 0 0 / 0.22);
+  padding: 12px;
+  border-radius: 8px;
+}
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+#tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 20px;
+  background: var(--page);
+  border-bottom: 1px solid var(--line);
+}
+#tools button {
+  flex: none;
+}
+.ProseMirror {
+  position: relative;
+  min-height: 45vh;
+  padding: 16px 20px 40px;
+  outline: none;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  overflow-wrap: break-word;
+  -webkit-font-variant-ligatures: none;
+  font-variant-ligatures: none;
+}
+.ProseMirror pre {
+  white-space: pre-wrap;
+  font-size: 14px;
+  padding: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.ProseMirror :is(h1, h2, h3) {
+  line-height: 1.2;
+  margin: 1em 0 0.4em;
+}
+.ProseMirror p {
+  margin: 0 0 0.8em;
+}
+.ProseMirror > :first-child {
+  margin-top: 0;
+}
+footer {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 10px 20px 20px;
+  color: var(--quiet);
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+}
+footer p {
+  margin: 0;
+}

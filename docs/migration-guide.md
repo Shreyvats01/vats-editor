@@ -106,6 +106,7 @@ Legacy Novel used hardcoded suggestion arrays. Vats Editor uses composable `cmdk
 +           <EditorCommandItem
 +             key={item.title}
 +             value={item.title}
++             keywords={item.searchTerms}
 +             onCommand={({ editor, range }) => item.command({ editor, range })}
 +             className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-gray-100"
 +           >

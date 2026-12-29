@@ -75,8 +75,8 @@ export const PlaygroundHeader: React.FC<PlaygroundHeaderProps> = ({
               <span className="font-semibold text-sm tracking-tight text-foreground">
                 Vats Editor
               </span>
-              <Badge variant="outline" className="text-[10px] font-medium py-0 px-1.5 h-4 text-muted-foreground border-border/60">
-                v1.0.0
+              <Badge variant="outline" className="hidden sm:inline-flex text-[10px] font-medium py-0 px-1.5 h-4 text-muted-foreground border-border/60">
+                v{process.env.NEXT_PUBLIC_EDITOR_VERSION}
               </Badge>
             </div>
           </div>
@@ -113,15 +113,15 @@ export const PlaygroundHeader: React.FC<PlaygroundHeaderProps> = ({
             className="h-8"
           >
             <TabsList className="h-8 p-0.5 bg-muted/50 border border-border/70">
-              <TabsTrigger value="editor" className="h-7 px-2.5 text-xs gap-1.5">
+              <TabsTrigger value="editor" aria-label="Editor" className="h-7 px-2.5 text-xs gap-1.5">
                 <PenTool className="h-3 w-3" />
                 <span className="hidden sm:inline">Editor</span>
               </TabsTrigger>
-              <TabsTrigger value="split" className="h-7 px-2.5 text-xs gap-1.5">
+              <TabsTrigger value="split" aria-label="Split Inspector" className="h-7 px-2.5 text-xs gap-1.5">
                 <Columns className="h-3 w-3" />
                 <span className="hidden sm:inline">Split Inspector</span>
               </TabsTrigger>
-              <TabsTrigger value="readonly" className="h-7 px-2.5 text-xs gap-1.5">
+              <TabsTrigger value="readonly" aria-label="Preview" className="h-7 px-2.5 text-xs gap-1.5">
                 <Eye className="h-3 w-3" />
                 <span className="hidden sm:inline">Preview</span>
               </TabsTrigger>
@@ -164,6 +164,7 @@ export const PlaygroundHeader: React.FC<PlaygroundHeaderProps> = ({
                   href="https://github.com/Shreyvats01/vats-editor"
                   target="_blank"
                   rel="noreferrer"
+                  aria-label="GitHub"
                 >
                   <Github className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline font-medium">GitHub</span>

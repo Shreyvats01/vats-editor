@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "biome lint .",
     "format": "biome format . ",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.0.5",
@@ -23,7 +24,7 @@
     "@tailwindcss/typography": "^0.5.10",
     "@vats-editor/core": "workspace:^",
     "@vercel/analytics": "^1.2.2",
-    "@vercel/blob": "^0.22.1",
+    "@vercel/blob": "^2.9.0",
     "autoprefixer": "^10.4.17",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
@@ -31,7 +32,7 @@
     "highlight.js": "^11.9.0",
     "lowlight": "^3.1.0",
     "lucide-react": "^0.358.0",
-    "next": "15.1.4",
+    "next": "15.5.31",
     "next-themes": "^0.2.1",
     "react": "18.2.0",
     "react-dom": "18.2.0",
@@ -44,7 +45,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.7.2",
-    "@types/node": "20.11.24",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.0",
     "@types/react": "^18.2.61",
     "@types/react-dom": "18.2.19",
     "tailwindcss": "^3.4.1",

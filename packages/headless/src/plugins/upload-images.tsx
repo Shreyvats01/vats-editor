@@ -1,139 +1,156 @@
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
-import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { insertPoint } from "@tiptap/pm/transform";
+import { Decoration, DecorationSet, type EditorProps, type EditorView } from "@tiptap/pm/view";
 
-const uploadKey = new PluginKey("upload-image");
+interface PendingUpload {
+  readonly id: object;
+  readonly pos: number;
+  readonly element: HTMLElement;
+}
+
+type UploadAction =
+  | { readonly type: "add"; readonly id: object; readonly pos: number; readonly preview: Promise<string> }
+  | { readonly type: "remove"; readonly id: object };
+
+const uploadKey = new PluginKey<readonly PendingUpload[]>("upload-image");
+
+const createPlaceholder = (preview: Promise<string>, imageClass: string) => {
+  const element = document.createElement("div");
+  element.setAttribute("class", "img-placeholder");
+  const image = document.createElement("img");
+  image.setAttribute("class", imageClass);
+  image.alt = "";
+  element.appendChild(image);
+  preview.then(
+    (src) => {
+      image.src = src;
+    },
+    () => {
+      // The preview is optional, the upload itself reports unreadable files.
+    },
+  );
+  return element;
+};
 
 export const UploadImagesPlugin = ({ imageClass }: { imageClass: string }) =>
-  new Plugin({
+  new Plugin<readonly PendingUpload[]>({
     key: uploadKey,
     state: {
-      init() {
-        return DecorationSet.empty;
-      },
-      apply(tr, set) {
-        set = set.map(tr.mapping, tr.doc);
-        // See if the transaction adds or removes any placeholders
-        const action = tr.getMeta(uploadKey);
-        if (action?.add) {
-          const { id, pos, src } = action.add;
+      init: () => [],
+      apply(tr, uploads) {
+        const action = tr.getMeta(uploadKey) as UploadAction | undefined;
+        const finished = action?.type === "remove" ? uploads.findIndex(({ id }) => id === action.id) : -1;
 
-          const placeholder = document.createElement("div");
-          placeholder.setAttribute("class", "img-placeholder");
-          const image = document.createElement("img");
-          image.setAttribute("class", imageClass);
-          image.src = src;
-          placeholder.appendChild(image);
-          const deco = Decoration.widget(pos + 1, placeholder, {
-            id,
-          });
-          set = set.add(tr.doc, [deco]);
-        } else if (action?.remove) {
-          set = set.remove(set.find(undefined, undefined, (spec) => spec.id === action.remove.id));
-        }
-        return set;
+        // Images pasted together share one position and can finish in any order. The ones before the
+        // finished image stay in front of it, so the final order matches the order they were added in.
+        const mapped = uploads.flatMap((upload, index) => {
+          if (index === finished) return [];
+          const { pos, deleted } = tr.mapping.mapResult(upload.pos, index < finished ? -1 : 1);
+          return deleted ? [] : [{ ...upload, pos }];
+        });
+
+        if (action?.type !== "add") return mapped;
+        const element = createPlaceholder(action.preview, imageClass);
+        return [...mapped, { id: action.id, pos: action.pos, element }];
       },
     },
     props: {
       decorations(state) {
-        return this.getState(state);
+        const uploads = uploadKey.getState(state);
+        if (!uploads?.length) return DecorationSet.empty;
+        return DecorationSet.create(
+          state.doc,
+          uploads.map(({ pos, element }) => Decoration.widget(pos, element)),
+        );
       },
     },
   });
 
-function findPlaceholder(state: EditorState, id: object) {
-  const decos = uploadKey.getState(state) as DecorationSet | undefined;
-  if (!decos) return null;
-  const found = decos.find(undefined, undefined, (spec) => spec.id === id);
-  return found.length ? found[0]?.from : null;
-}
+const findUpload = (state: EditorState, id: object) => uploadKey.getState(state)?.find((upload) => upload.id === id);
+
+const readAsDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
+/** The closest place for an image: beside the block at its edges, inside it when it has to be split. */
+const imagePosition = (state: EditorState, pos: number) => {
+  const { image } = state.schema.nodes;
+  return (image && insertPoint(state.doc, pos, image)) ?? pos;
+};
 
 export interface ImageUploadOptions {
   validateFn?: (file: File) => boolean | undefined;
+  /** Resolves with the URL of the uploaded image, or with an object to keep the image inside the document. */
   onUpload: (file: File) => Promise<unknown>;
 }
 
 export const createImageUpload =
   ({ validateFn, onUpload }: ImageUploadOptions): UploadFn =>
   (file, view, pos) => {
-    // check if the file is an image
     if (validateFn && validateFn(file) === false) return;
+
     // A fresh object to act as the ID for this upload
     const id = {};
+    const preview = readAsDataUrl(file);
 
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => {
-      const tr = view.state.tr;
-      tr.setMeta(uploadKey, {
-        add: {
-          id,
-          pos,
-          src: reader.result,
-        },
-      });
-      view.dispatch(tr);
+    // The placeholder has to exist before the upload starts. Otherwise an upload that finishes first
+    // has nothing to replace, and leaves a spinner behind.
+    const add: UploadAction = { type: "add", id, pos: imagePosition(view.state, pos), preview };
+    view.dispatch(view.state.tr.setMeta(uploadKey, add));
+
+    const remove: UploadAction = { type: "remove", id };
+
+    const insertImage = (src: string) => {
+      if (view.isDestroyed) return;
+      const upload = findUpload(view.state, id);
+      const node = view.state.schema.nodes.image?.create({ src });
+      // Without a placeholder, the content around it was deleted, so the image goes too.
+      if (!upload || !node) return;
+      const target = imagePosition(view.state, upload.pos);
+      view.dispatch(view.state.tr.replaceWith(target, target, node).setMeta(uploadKey, remove));
     };
 
-    onUpload(file).then(
-      (src) => {
-        const { schema } = view.state;
+    const removePlaceholder = () => {
+      if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(uploadKey, remove));
+    };
 
-        const pos = findPlaceholder(view.state, id);
-
-        // If the content around the placeholder has been deleted, drop
-        // the image
-        if (pos == null) return;
-
-        // Otherwise, insert it at the placeholder's position, and remove
-        // the placeholder
-
-        // When BLOB_READ_WRITE_TOKEN is not valid or unavailable, read
-        // the image locally
-        const imageSrc = typeof src === "object" ? reader.result : src;
-
-        const node = schema.nodes.image?.create({ src: imageSrc });
-        if (!node) return;
-
-        const transaction = view.state.tr.replaceWith(pos, pos, node).setMeta(uploadKey, { remove: { id } });
-        view.dispatch(transaction);
-      },
-      () => {
-        // Deletes the image placeholder on error
-        const targetPos = findPlaceholder(view.state, id) ?? pos;
-        const transaction = view.state.tr
-          .delete(targetPos, targetPos)
-          .setMeta(uploadKey, { remove: { id } });
-        view.dispatch(transaction);
-      }
-    );
+    Promise.resolve()
+      .then(() => onUpload(file))
+      // Anything but a URL means there is nowhere to store the file, so keep it in the document.
+      .then((result) => (typeof result === "string" ? result : preview))
+      .then(insertImage)
+      .catch(removePlaceholder);
   };
 
 export type UploadFn = (file: File, view: EditorView, pos: number) => void;
 
+/** Office apps and spreadsheets add a picture of the copied text, which must not replace the text. */
+const hasText = (html: string) =>
+  Boolean(html && new DOMParser().parseFromString(html, "text/html").body.textContent?.trim());
+
 export const handleImagePaste = (view: EditorView, event: ClipboardEvent, uploadFn: UploadFn) => {
-  if (event.clipboardData?.files.length) {
-    event.preventDefault();
-    const [file] = Array.from(event.clipboardData.files);
-    const pos = view.state.selection.from;
+  const files = Array.from(event.clipboardData?.files ?? []);
+  if (!files.length || hasText(event.clipboardData?.getData("text/html") ?? "")) return false;
 
-    if (file) uploadFn(file, view, pos);
-    return true;
-  }
-  return false;
+  event.preventDefault();
+  const pos = view.state.selection.from;
+  for (const file of files) uploadFn(file, view, pos);
+  return true;
 };
 
-export const handleImageDrop = (view: EditorView, event: DragEvent, moved: boolean, uploadFn: UploadFn) => {
-  if (!moved && event.dataTransfer?.files.length) {
-    event.preventDefault();
-    const [file] = Array.from(event.dataTransfer.files);
-    const coordinates = view.posAtCoords({
-      left: event.clientX,
-      top: event.clientY,
-    });
-    const pos = coordinates?.pos ?? 0;
-    if (file) uploadFn(file, view, pos);
-    return true;
-  }
-  return false;
-};
+/** What ProseMirror passes as `moved`, which differs between its versions. */
+type Moved = Parameters<NonNullable<EditorProps["handleDrop"]>>[3];
 
+export const handleImageDrop = (view: EditorView, event: DragEvent, moved: Moved, uploadFn: UploadFn) => {
+  const files = Array.from(event.dataTransfer?.files ?? []);
+  if (moved || !files.length) return false;
+
+  event.preventDefault();
+  const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? 0;
+  for (const file of files) uploadFn(file, view, pos);
+  return true;
+};

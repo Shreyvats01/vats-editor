@@ -120,7 +120,6 @@ import {
   TiptapLink,
   UpdatedImage,
   ImageResizer,
-  handleCommandNavigation,
   handleImageDrop,
   handleImagePaste,
   type JSONContent,
@@ -145,16 +144,14 @@ const extensions = [
 ];
 
 export function EditorWrapper() {
-  const [initialContent, setInitialContent] = useState<JSONContent | null>(null);
+  const [initialContent, setInitialContent] = useState<JSONContent | null>();
 
   useEffect(() => {
     const saved = localStorage.getItem("vats-editor-content");
-    if (saved) {
-      try {
-        setInitialContent(JSON.parse(saved));
-      } catch {
-        setInitialContent(null);
-      }
+    try {
+      setInitialContent(saved ? JSON.parse(saved) : null);
+    } catch {
+      setInitialContent(null);
     }
   }, []);
 
@@ -162,6 +159,9 @@ export function EditorWrapper() {
     const json = editor.getJSON();
     localStorage.setItem("vats-editor-content", JSON.stringify(json));
   };
+
+  // The editor reads its content once, when it is created, so wait until the saved document is loaded.
+  if (initialContent === undefined) return null;
 
   return (
     <div className="relative w-full max-w-4xl mx-auto my-8">
@@ -171,9 +171,6 @@ export function EditorWrapper() {
           extensions={extensions}
           className="min-h-[400px] border rounded-lg p-6 bg-background shadow-md"
           editorProps={{
-            handleDOMEvents: {
-              keydown: (_view, event) => handleCommandNavigation(event),
-            },
             attributes: {
               class: "prose dark:prose-invert max-w-none focus:outline-none min-h-[350px]",
             },

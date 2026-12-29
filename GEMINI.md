@@ -16,7 +16,9 @@ vats-editor/
 │   │   ├── src/extensions/   # Mathematics, Twitter, UpdatedImage, CustomKeymap
 │   │   ├── src/plugins/      # UploadImagesPlugin
 │   │   └── src/utils/        # Atoms, store, URL & Markdown helpers
+│   ├── engine/        # Link between the page and the Rust engine, private ('@vats-editor/engine')
 │   └── tsconfig/      # Shared TypeScript configuration
+├── crates/            # Rust document engine and its WebAssembly bindings
 ├── apps/
 │   └── web/           # Next.js 15 App Router demo ('vats-next-app')
 ├── docs/              # In-repo developer guides and API references

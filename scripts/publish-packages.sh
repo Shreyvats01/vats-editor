@@ -59,8 +59,8 @@ if echo "${PUBLISH_OUTPUT}" | grep -qiE "ENEEDAUTH|need auth|403 Forbidden|404 N
   log_warn "   - Workflow: release.yaml"
   log_warn "   - Package: @vats-editor/core"
   log_warn "Alternatively, add an NPM_TOKEN secret to https://github.com/Shreyvats01/vats-editor/settings/secrets/actions"
-  log_info "Skipping hard failure so workflow completes cleanly."
-  exit 0
+  log_error "Nothing was published to npm."
+  exit "${PUBLISH_EXIT_CODE}"
 fi
 
 log_error "Changeset publish failed with unexpected exit code ${PUBLISH_EXIT_CODE}."

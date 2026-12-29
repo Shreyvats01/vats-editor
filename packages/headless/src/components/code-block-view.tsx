@@ -1,7 +1,7 @@
 import { NodeViewContent, type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { defaultFormatCode } from "../utils/code-formatter";
+import { canFormatCode, formatCodeBlock } from "../utils/code-formatter";
 
 export interface CodeBlockViewProps extends NodeViewProps {}
 
@@ -33,7 +33,8 @@ export const CodeBlockView: React.FC<CodeBlockViewProps> = ({
   const theme = node.attrs.theme || "default";
 
   const enableCopy = extension.options.enableCopy !== false;
-  const enableFormat = extension.options.enableFormat !== false;
+  const formatter = extension.options.formatCode;
+  const enableFormat = extension.options.enableFormat !== false && canFormatCode(formatter, language);
   const languages: { label: string; value: string }[] = extension.options.languages || [];
 
   const handleCopy = async (e: React.MouseEvent) => {
@@ -73,23 +74,9 @@ export const CodeBlockView: React.FC<CodeBlockViewProps> = ({
 
     if (!editor.isEditable || isFormatting) return;
 
-    const code = node.textContent;
-    if (!code || !code.trim()) return;
-
-    const formatter = extension.options.formatCode || defaultFormatCode;
-
     try {
       setIsFormatting(true);
-      const formatted = await formatter(code, language);
-
-      if (formatted !== code && typeof getPos === "function") {
-        const pos = getPos();
-        if (typeof pos === "number") {
-          const from = pos + 1;
-          const to = pos + node.nodeSize - 1;
-          editor.commands.insertContentAt({ from, to }, formatted);
-        }
-      }
+      await formatCodeBlock({ editor, node, getPos, formatter });
     } catch (err) {
       console.error("Vats Editor formatting error:", err);
     } finally {

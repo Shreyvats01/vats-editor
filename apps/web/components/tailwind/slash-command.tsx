@@ -7,7 +7,6 @@ import {
   ImageIcon,
   List,
   ListOrdered,
-  MessageSquarePlus,
   Text,
   TextQuote,
   Twitter,
@@ -17,15 +16,6 @@ import { Command, createSuggestionItems, renderItems } from "@vats-editor/core";
 import { uploadFn } from "./image-upload";
 
 export const suggestionItems = createSuggestionItems([
-  {
-    title: "Send Feedback",
-    description: "Let us know how we can improve.",
-    icon: <MessageSquarePlus size={18} />,
-    command: ({ editor, range }) => {
-      editor.chain().focus().deleteRange(range).run();
-      window.open("/feedback", "_blank");
-    },
-  },
   {
     title: "Text",
     description: "Just start typing with plain text.",
@@ -115,12 +105,10 @@ export const suggestionItems = createSuggestionItems([
       const input = document.createElement("input");
       input.type = "file";
       input.accept = "image/*";
-      input.onchange = async () => {
-        if (input.files?.length) {
-          const file = input.files[0];
-          const pos = editor.view.state.selection.from;
-          uploadFn(file, editor.view, pos);
-        }
+      input.multiple = true;
+      input.onchange = () => {
+        const pos = editor.state.selection.from;
+        for (const file of input.files ?? []) uploadFn(file, editor.view, pos);
       };
       input.click();
     },
@@ -160,7 +148,7 @@ export const suggestionItems = createSuggestionItems([
     icon: <Twitter size={18} />,
     command: ({ editor, range }) => {
       const tweetLink = prompt("Please enter Twitter Link");
-      const tweetRegex = new RegExp(/^https?:\/\/(www\.)?x\.com\/([a-zA-Z0-9_]{1,15})(\/status\/(\d+))?(\/\S*)?$/);
+      const tweetRegex = new RegExp(/^https?:\/\/(www\.)?(twitter|x)\.com\/[a-zA-Z0-9_]{1,15}\/status\/\d+([/?#]\S*)?$/);
 
       if (tweetRegex.test(tweetLink)) {
         editor
@@ -173,7 +161,7 @@ export const suggestionItems = createSuggestionItems([
           .run();
       } else {
         if (tweetLink !== null) {
-          alert("Please enter a correct Twitter Link");
+          alert("Please enter the link of a post, such as https://x.com/name/status/123");
         }
       }
     },

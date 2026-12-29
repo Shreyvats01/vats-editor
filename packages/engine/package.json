@@ -1,0 +1,37 @@
+{
+  "name": "@vats-editor/engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Rust document engine of Vats Editor, compiled to WebAssembly",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "build:lab": "node scripts/build-lab.mjs",
+    "check": "tsc --noEmit",
+    "test:compare": "node --test test/*.test.mjs",
+    "test:browser": "playwright test",
+    "size": "node scripts/size.mjs",
+    "speed": "node scripts/speed.mjs",
+    "lint": "biome lint ./src ./test ./scripts ./lab"
+  },
+  "dependencies": {
+    "prosemirror-commands": "^1.7.3",
+    "prosemirror-inputrules": "^1.7.0",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.26.0",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-transform": "^1.14.0",
+    "prosemirror-view": "^1.46.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.0",
+    "binaryen": "^134.0.0",
+    "esbuild": "^0.25.0",
+    "prosemirror-history": "^1.5.3",
+    "tsconfig": "workspace:*",
+    "typescript": "^5.7.3"
+  }
+}

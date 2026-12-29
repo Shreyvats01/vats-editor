@@ -78,5 +78,7 @@ export {
   formatCss,
   formatSql,
   defaultFormatCode,
+  canFormatCode,
+  formatCodeBlock,
 } from "./code-formatter";
 
