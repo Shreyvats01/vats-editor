@@ -17,23 +17,29 @@
   margin-inline: auto;
 }
 .vats-title {
-  display: block;
-  width: 100%;
   margin: 0;
   padding: 0 var(--vats-gutter);
-  border: 0;
-  outline: 0;
-  background: none;
-  color: inherit;
-  font-family: inherit;
   font-size: 2.5em;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.022em;
+  overflow-wrap: break-word;
+}
+.vats-title textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
   resize: none;
   overflow: hidden;
 }
-.vats-title::placeholder {
+.vats-title textarea::placeholder {
   color: var(--vats-quiet);
   opacity: 0.55;
 }
@@ -107,7 +113,7 @@ li.vats-selected::after {
   background: var(--vats-yellow-back);
 }
 .vats-match-current {
-  background: light-dark(#ffc845, #a07a10);
+  background: light-dark(#ffc845, #755806);
 }
 .vats-editor .ProseMirror-dropcursor {
   color: var(--vats-accent);

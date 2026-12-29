@@ -195,32 +195,36 @@ export const VatsEditor = (props: VatsEditorProps) => {
     let width = field.clientWidth;
     observer.observe(field);
     return () => observer.disconnect();
-  }, [title]);
+  }, [title, editable]);
 
   return (
     <div ref={root} className={`vats-editor ${className ?? ""}`}>
       <div className="vats-page">
         {title !== undefined && (
-          <textarea
-            ref={titleRef}
-            className="vats-title"
-            rows={1}
-            value={title}
-            placeholder="Untitled"
-            aria-label="Title"
-            readOnly={!editable}
-            spellCheck
-            onChange={(event) => props.onTitleChange?.(event.target.value.replace(/\s*\n\s*/g, " "))}
-            onKeyDown={(event) => {
-              const { selectionEnd, value } = event.currentTarget;
-              const leaves = event.key === "Enter" || (event.key === "ArrowDown" && selectionEnd === value.length);
-              if (!leaves || event.nativeEvent.isComposing || !context) return;
-              event.preventDefault();
-              const { view } = context;
-              view.dispatch(view.state.tr.setSelection(Selection.atStart(view.state.doc)));
-              view.focus();
-            }}
-          />
+          <h1 className="vats-title">
+            {editable ? (
+              <textarea
+                ref={titleRef}
+                rows={1}
+                value={title}
+                placeholder="Untitled"
+                aria-label="Title"
+                spellCheck
+                onChange={(event) => props.onTitleChange?.(event.target.value.replace(/\s*\n\s*/g, " "))}
+                onKeyDown={(event) => {
+                  const { selectionEnd, value } = event.currentTarget;
+                  const leaves = event.key === "Enter" || (event.key === "ArrowDown" && selectionEnd === value.length);
+                  if (!leaves || event.nativeEvent.isComposing || !context) return;
+                  event.preventDefault();
+                  const { view } = context;
+                  view.dispatch(view.state.tr.setSelection(Selection.atStart(view.state.doc)));
+                  view.focus();
+                }}
+              />
+            ) : (
+              title || "Untitled"
+            )}
+          </h1>
         )}
         <div ref={place} className="vats-place" />
         {context && editable && (

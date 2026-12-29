@@ -1,13 +1,15 @@
 import { BlockSelection, alone, documentSchema, isBlock } from "@vats-editor/engine";
 import type { MarkType, Node } from "prosemirror-model";
-import { type EditorState, NodeSelection, TextSelection } from "prosemirror-state";
+import { AllSelection, type EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
 const { nodes, marks } = documentSchema;
 
 /** Whether there are words selected that can be bold, a link and so on. */
 export const hasSelectedText = ({ selection }: EditorState) =>
-  selection instanceof TextSelection && !selection.empty && !selection.$from.parent.type.spec.code;
+  (selection instanceof TextSelection || selection instanceof AllSelection) &&
+  !selection.empty &&
+  !selection.$from.parent.type.spec.code;
 
 /** The value of a mark if all of the selection has it, `null` if some of it does not. */
 const sharedMark = (state: EditorState, type: MarkType, attr?: string): unknown => {

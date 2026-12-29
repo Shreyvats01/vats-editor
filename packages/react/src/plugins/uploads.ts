@@ -27,6 +27,8 @@ export const asDataUrl: Upload = (file) =>
 interface Waiting {
   id: number;
   pos: number;
+  /** The id of the image that this one takes the place of. */
+  replaces?: string;
 }
 type Change = { add: Waiting[] } | { remove: number };
 
@@ -114,6 +116,16 @@ export class Uploads {
     for (const { id } of waiting) this.#start(id);
   }
 
+  /** The image at this position stays until the new one has arrived, and passes on its caption, width and so on. */
+  replace(file: File, at: number) {
+    const old = this.#view?.state.doc.nodeAt(at);
+    if (old?.type !== image) return;
+    const id = this.#nextId++;
+    this.#tasks.set(id, this.#task(id, file));
+    this.#change({ add: [{ id, pos: at + old.nodeSize, replaces: old.attrs.id }] });
+    this.#start(id);
+  }
+
   /** Words copied from Word or a table come with a picture of themselves. The words matter then. */
   #isOnlyImage(data: DataTransfer | null) {
     const html = data?.getData("text/html");
@@ -169,17 +181,26 @@ export class Uploads {
 
   #insert(id: number, src: string) {
     const view = this.#view;
-    const pos = view && this.#positionOf(view.state, id);
-    if (!view || typeof pos !== "number") return;
+    const waiting = view && key.getState(view.state)?.find((item) => item.id === id);
+    if (!waiting) return;
     const { tr } = view.state;
-    const place = placeFor(tr.doc, pos);
-    tr.replaceWith(place, place, image.create({ src }));
+    const old = waiting.replaces ? this.#find(tr.doc, waiting.replaces) : -1;
+    if (old >= 0) tr.setNodeAttribute(old, "src", src);
+    else {
+      const place = placeFor(tr.doc, waiting.pos);
+      tr.replaceWith(place, place, image.create({ src }));
+    }
     view.dispatch(alone(tr.setMeta(key, { remove: id } satisfies Change)));
     this.#forget(id);
   }
 
-  #positionOf(state: EditorState, id: number) {
-    return key.getState(state)?.find((item) => item.id === id)?.pos;
+  #find(doc: Node, id: string) {
+    let found = -1;
+    doc.descendants((node, pos) => {
+      if (node.type === image && node.attrs.id === id) found = pos;
+      return found < 0;
+    });
+    return found;
   }
 
   #remove(id: number) {
@@ -238,10 +259,14 @@ export class Uploads {
 }
 
 export const chooseImages = (then: (files: File[]) => void, multiple = true) => {
-  const input = h("input", { type: "file", accept: "image/*", multiple });
+  const input = h("input", { type: "file", accept: "image/*", multiple, hidden: true });
+  input.addEventListener("cancel", () => input.remove());
   input.addEventListener("change", () => {
+    input.remove();
     const files = Array.from(input.files ?? []);
     if (files.length) then(files);
   });
+  // Safari on iPhones may not report the files of a field outside of the page.
+  document.body.append(input);
   input.click();
 };

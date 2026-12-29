@@ -160,12 +160,26 @@ export const LinkCard = () => {
     () => (from === undefined || to === undefined ? null : selectionAnchor(view, from, to)),
     [view, from, to],
   );
-  if (!shown || !anchor || isBusy || !href) return null;
-
+  const isOpen = Boolean(shown && anchor && href && !isBusy);
   const close = () => {
     setHovered(null);
-    setDismissed(shown.from);
+    setDismissed(from ?? null);
   };
+  useEffect(() => {
+    if (!isOpen) return;
+    // The focus is in the text, where Escape would select the block.
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setHovered(null);
+      setDismissed(from ?? null);
+    };
+    view.dom.addEventListener("keydown", onEscape, true);
+    return () => view.dom.removeEventListener("keydown", onEscape, true);
+  }, [view, isOpen, from]);
+  if (!isOpen || !shown || !anchor) return null;
+
   return (
     <Popup anchor={anchor} className="vats-link-card" role="group" aria-label="Link" onDismiss={close}>
       <div ref={card}>

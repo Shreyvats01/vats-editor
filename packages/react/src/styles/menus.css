@@ -29,7 +29,13 @@
   outline-offset: 1px;
 }
 .vats-editor
-  :is(.vats-title, .vats-image-caption, .vats-form input, .vats-form textarea, .vats-find input):focus-visible {
+  :is(
+    .vats-title textarea,
+    .vats-image-caption,
+    .vats-form input,
+    .vats-form textarea,
+    .vats-find input
+  ):focus-visible {
   outline: 0;
 }
 
@@ -151,7 +157,7 @@
   height: 17px;
   stroke-width: 1.9;
 }
-.vats-tool:disabled {
+.vats-tool:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.4;
   cursor: default;
 }
@@ -169,7 +175,7 @@
   font-weight: 700;
 }
 @media (hover: hover) {
-  .vats-tool:not(:disabled, [aria-pressed="true"]):hover,
+  .vats-tool:not(:disabled, [aria-disabled="true"], [aria-pressed="true"]):hover,
   .vats-tool[aria-expanded="true"] {
     background: var(--vats-hover);
   }
@@ -435,7 +441,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.vats-button:disabled {
+.vats-button:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.5;
   cursor: default;
 }
@@ -529,6 +535,10 @@
   .vats-item {
     min-height: 44px;
   }
+  /* Nobody presses Ctrl here. What the slash menu shows can still be typed. */
+  .vats-menu .vats-item kbd {
+    display: none;
+  }
   .vats-toolbar .vats-tool,
   .vats-link-card .vats-tool,
   .vats-find .vats-tool {
@@ -538,8 +548,11 @@
   .vats-find > div {
     flex-wrap: wrap;
   }
+  .vats-find output {
+    margin-right: auto;
+  }
   .vats-find input {
-    flex: 1 0 60%;
+    flex: 1 0 100%;
   }
   .vats-swatches button {
     height: 42px;

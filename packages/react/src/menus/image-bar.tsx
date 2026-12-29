@@ -38,9 +38,7 @@ export const ImageBar = () => {
   const { src, align, alt } = node.attrs;
   const replace = () =>
     chooseImages(([file]) => {
-      if (!file) return;
-      view.dispatch(alone(view.state.tr.delete(pos, pos + node.nodeSize)));
-      uploads.add([file], Math.min(pos, view.state.doc.content.size));
+      if (file) uploads.replace(file, pos);
     }, false);
 
   return (

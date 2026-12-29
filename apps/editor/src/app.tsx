@@ -106,21 +106,14 @@ export const App = () => {
       say("The browser did not allow copying");
     }
   };
-  const open = () => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".md,.markdown,.txt,.html,.htm";
-    input.onchange = async () => {
-      const [file] = input.files ?? [];
-      if (!file || !editor) return;
-      try {
-        await editor.import(await file.text(), /\.html?$/i.test(file.name) ? "html" : "markdown");
-        rename(file.name.replace(/\.\w+$/, ""));
-      } catch {
-        say(`${file.name} could not be opened`);
-      }
-    };
-    input.click();
+  const picker = useRef<HTMLInputElement>(null);
+  const open = async (file: File) => {
+    try {
+      await editor?.import(await file.text(), /\.html?$/i.test(file.name) ? "html" : "markdown");
+      rename(file.name.replace(/\.\w+$/, ""));
+    } catch {
+      say(`${file.name} could not be opened`);
+    }
   };
   const print = (format: FormatName) => async () => {
     if (editor) download(await write(editor, format), title, format);
@@ -141,11 +134,22 @@ export const App = () => {
           )}
           <span className="wide">{plural(counts.words, "word")}</span>
         </div>
-        <button type="button" className="word" onClick={() => setReading(!reading)}>
+        <button
+          type="button"
+          className="word"
+          aria-label={reading ? "Edit" : "Read"}
+          onClick={() => setReading(!reading)}
+        >
           {reading ? <Pencil aria-hidden /> : <BookOpen aria-hidden />}
           <span>{reading ? "Edit" : "Read"}</span>
         </button>
-        <button type="button" className="word" aria-pressed={source} onClick={() => setSource(!source)}>
+        <button
+          type="button"
+          className="word"
+          aria-label="Source"
+          aria-pressed={source}
+          onClick={() => setSource(!source)}
+        >
           <PanelRight aria-hidden />
           <span>Source</span>
         </button>
@@ -162,7 +166,7 @@ export const App = () => {
               {item("Download HTML", print("html"))}
               {item("Download JSON", print("json"))}
               <hr />
-              {item("Open Markdown or HTML", open)}
+              {item("Open Markdown or HTML", () => picker.current?.click())}
               {item("Start over with the sample", startOver)}
               <hr />
               <p>
@@ -173,6 +177,18 @@ export const App = () => {
         </MoreMenu>
       </header>
 
+      <input
+        ref={picker}
+        type="file"
+        hidden
+        accept=".md,.markdown,.txt,.html,.htm"
+        onChange={({ target }) => {
+          const [file] = target.files ?? [];
+          if (file) open(file);
+          // Otherwise the same file could not be opened twice.
+          target.value = "";
+        }}
+      />
       <main>
         <VatsEditor
           key={round}

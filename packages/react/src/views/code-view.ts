@@ -63,7 +63,7 @@ export class CodeView implements NodeView {
   readonly #language = h("select", { "aria-label": "Language" });
   readonly #format = pageButton("Format", () => this.#tidy(), { "aria-label": "Format code" });
   readonly #lines = h("div", { class: "vats-code-lines", "aria-hidden": "true", contenteditable: "false" });
-  readonly #numbers = pageButton("Lines", () => this.#set("showLineNumbers", !this.#node.attrs.showLineNumbers), {
+  readonly #numbers = pageButton("Numbers", () => this.#set("showLineNumbers", !this.#node.attrs.showLineNumbers), {
     "aria-label": "Line numbers",
   });
   readonly #copy = pageButton("Copy", () => this.#copyCode(), { "aria-label": "Copy code" });

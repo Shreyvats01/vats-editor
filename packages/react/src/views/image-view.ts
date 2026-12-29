@@ -1,4 +1,4 @@
-import { CONTINUES } from "@vats-editor/engine";
+import { CONTINUES, alone } from "@vats-editor/engine";
 import type { Node } from "prosemirror-model";
 import type { EditorView, NodeView } from "prosemirror-view";
 import { h } from "../dom";
@@ -91,7 +91,7 @@ export class ImageView implements NodeView {
     if (pos === undefined || !this.#view.editable) return;
     const { tr } = this.#view.state;
     for (const [name, value] of Object.entries(attrs)) tr.setNodeAttribute(pos, name, value);
-    this.#view.dispatch(continues ? tr.setMeta(CONTINUES, true) : tr);
+    this.#view.dispatch(continues ? tr.setMeta(CONTINUES, true) : alone(tr));
   }
 
   #resize(event: PointerEvent, side: 1 | -1) {

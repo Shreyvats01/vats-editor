@@ -26,6 +26,7 @@ export const FindBar = ({ replace: startsWithReplace }: { replace: boolean }) =>
   useEffect(() => search.find(text, { matchCase, wholeWord }), [search, text, matchCase, wholeWord]);
   useEffect(() => () => search.clear(), [search]);
 
+  // A button that is out of use can still have the focus, and Escape has to work from there.
   const status = !text ? "" : count ? `${current + 1} of ${count}` : "No results";
   return (
     <div
@@ -61,10 +62,10 @@ export const FindBar = ({ replace: startsWithReplace }: { replace: boolean }) =>
         <ToolButton label="Whole words" pressed={wholeWord} onClick={() => setWholeWord(!wholeWord)}>
           <WholeWord aria-hidden />
         </ToolButton>
-        <ToolButton label="Previous" disabled={!count} onClick={() => search.previous()}>
+        <ToolButton label="Previous" aria-disabled={!count} onClick={() => search.previous()}>
           <ChevronUp aria-hidden />
         </ToolButton>
-        <ToolButton label="Next" disabled={!count} onClick={() => search.next()}>
+        <ToolButton label="Next" aria-disabled={!count} onClick={() => search.next()}>
           <ChevronDown aria-hidden />
         </ToolButton>
         {canEdit && (
@@ -89,13 +90,18 @@ export const FindBar = ({ replace: startsWithReplace }: { replace: boolean }) =>
               search.replace(replacement);
             }}
           />
-          <button type="button" className="vats-button" disabled={!count} onClick={() => search.replace(replacement)}>
+          <button
+            type="button"
+            className="vats-button"
+            aria-disabled={!count}
+            onClick={() => search.replace(replacement)}
+          >
             Replace
           </button>
           <button
             type="button"
             className="vats-button vats-quiet"
-            disabled={!count}
+            aria-disabled={!count}
             onClick={() => search.replaceAll(replacement)}
           >
             Replace all

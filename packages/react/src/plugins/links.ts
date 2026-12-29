@@ -41,7 +41,7 @@ export const toHref = (typed: string): string | null => {
   if (hasScheme) return safeUrl(text);
   // A name without a dot is more likely a mistake than a computer.
   const host = text.split(/[/?#]/)[0] ?? "";
-  return /[^.]\.[^.]|^localhost(:|$)|:\d+$/.test(host) ? safeUrl(`https://${text}`) : null;
+  return !/\s/.test(host) && /[^.]\.[^.]|^localhost(:|$)|:\d+$/.test(host) ? safeUrl(`https://${text}`) : null;
 };
 
 export interface LinkRange {
