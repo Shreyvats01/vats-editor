@@ -17,10 +17,12 @@ vats-editor/
 │   │   ├── src/plugins/      # ProseMirror plugins (UploadImagesPlugin)
 │   │   └── src/utils/        # Jotai atoms, store, URL & Markdown helpers
 │   ├── engine/        # Link between the page and the Rust engine (private)
+│   ├── react/         # Interface of version 2: page, menus and toolbars (private)
 │   └── tsconfig/      # Shared TypeScript configuration
 ├── crates/            # Rust document engine and its WebAssembly bindings
 └── apps/
-    └── web/           # Next.js 15 App Router demo application
+    ├── editor/        # Page to try version 2 on (private)
+    └── web/           # Next.js 15 App Router demo of version 1
 ```
 
 ---
@@ -113,3 +115,16 @@ vats-editor/
   - *`ammonia`*: Rejected because building only known blocks is stricter and saves a second pass.
   - *The parser of ProseMirror*: Kept as the fallback for pasting. It needs a page, so a server cannot use it.
 - **Consequences**: The same result in browser and server. Each new block needs a reader and a writer in Rust.
+
+---
+
+### ADR-008: Interface of Version 2 on Plain Plugins, with React for the Menus
+
+- **Status**: Accepted
+- **Context**: Version 1 leaves the menus to each project, and those of its demo had most of the faults that testing found. Version 2 has to bring an interface that works with a keyboard, a screen reader and a phone, in React first and on any website later.
+- **Decision**: One component, `VatsEditor`, holds the whole interface. Everything inside the page is plain TypeScript, and only the menus use React. Menus are popovers of the browser. One set of `--vats-*` variables covers light and dark. Blocks out of sight are skipped in long pages.
+- **Alternatives Considered**:
+  - *Unstyled parts only*: Rejected because every project would have to solve focus, placement and phones again.
+  - *Radix UI*: Rejected because the text has to keep the focus while most menus are open.
+  - *Menus without React*: Rejected because React projects could not replace a menu with a component of their own.
+- **Consequences**: A complete editor from one component, checked with `axe` and with the tests of version 1. Browsers from before the middle of 2024 are not supported.
