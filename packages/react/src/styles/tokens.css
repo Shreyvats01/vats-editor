@@ -1,0 +1,50 @@
+/*
+ * Every color and size of the editor. `light-dark()` follows the `color-scheme` of the page around it,
+ * so a site that has a dark mode needs nothing else. To restyle the editor, set these on `.vats-editor`.
+ */
+:where(.vats-editor) {
+  --vats-paper: light-dark(#ffffff, #121614);
+  --vats-ink: light-dark(#1a211e, #e6ebe8);
+  --vats-quiet: light-dark(#5d6863, #9ba7a1);
+  --vats-line: light-dark(#dfe4e1, #2d3531);
+  --vats-raised: light-dark(#ffffff, #1c221f);
+  --vats-sunken: light-dark(#f4f6f5, #1a201d);
+  --vats-hover: light-dark(rgb(26 33 30 / 0.07), rgb(230 235 232 / 0.09));
+  --vats-accent: light-dark(#0b6b45, #62cf9f);
+  --vats-on-accent: light-dark(#ffffff, #0c1f17);
+  --vats-selected: light-dark(rgb(11 107 69 / 0.13), rgb(98 207 159 / 0.2));
+  --vats-danger: light-dark(#b3261e, #ff9a90);
+  --vats-shadow: 0 1px 2px rgb(10 20 15 / 0.08), 0 8px 28px light-dark(rgb(10 20 15 / 0.14), rgb(0 0 0 / 0.5));
+
+  --vats-gray: light-dark(#66706b, #a3aea8);
+  --vats-brown: light-dark(#875a3d, #cda184);
+  --vats-orange: light-dark(#ad4e06, #f2a565);
+  --vats-yellow: light-dark(#7f5c00, #e3c05c);
+  --vats-green: light-dark(#17713f, #72cd98);
+  --vats-blue: light-dark(#1c5fc4, #86b6ff);
+  --vats-purple: light-dark(#7440be, #bfa2f3);
+  --vats-pink: light-dark(#ad3277, #f297c6);
+  --vats-red: light-dark(#bd2c35, #ff9292);
+  --vats-gray-back: light-dark(#e9eceb, #353c38);
+  --vats-brown-back: light-dark(#f1e5dc, #46352a);
+  --vats-orange-back: light-dark(#fde3cc, #55371b);
+  --vats-yellow-back: light-dark(#fbeca0, #4f4415);
+  --vats-green-back: light-dark(#d2f0dc, #1d4631);
+  --vats-blue-back: light-dark(#d6e7fd, #203c60);
+  --vats-purple-back: light-dark(#e8dcfa, #3e2f59);
+  --vats-pink-back: light-dark(#fbd9e9, #53293f);
+  --vats-red-back: light-dark(#fddad9, #582a2a);
+
+  --vats-font: inherit;
+  --vats-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --vats-size: 1rem;
+  --vats-width: 720px;
+  /* Holds the controls beside a block. */
+  --vats-gutter: 68px;
+  --vats-round: 6px;
+}
+@media (max-width: 640px), (hover: none) and (pointer: coarse) {
+  :where(.vats-editor) {
+    --vats-gutter: 20px;
+  }
+}

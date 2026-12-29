@@ -1,54 +1,274 @@
-name: 🧪 Continuous Integration
+# The one pipeline for this repository. It runs on every pull request, on every push to main,
+# and on demand for any branch (Actions, CI, Run workflow).
+#
+#   rust        Formatting, Clippy and the tests of the Rust crates.
+#   engine      Builds the WebAssembly engine once, checks it against ProseMirror and its size.
+#   javascript  Lint, types and production builds of every package. Needs the engine.
+#   browsers    Engine and interface tests in Chromium, Firefox and WebKit. Needs the engine.
+#   web-e2e     End-to-end tests of version 1 on its production build.
+#   pages       Publishes the demo site, on main only and only after every check above passed.
+#
+# docs/ci.md explains what each job protects and how to run the same checks on your machine.
+
+name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Must match the wasm-bindgen crate in Cargo.lock.
+  WASM_BINDGEN_VERSION: 0.2.131
+
 jobs:
-  validate:
-    name: 🔍 Build, Typecheck & Lint
+  rust:
+    name: Rust
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - name: ⬇️ Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: 🥡 Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 9.5.0
-          run_install: false
+          persist-credentials: false
 
-      - name: 🟢 Setup Node.js 22 LTS
-        uses: actions/setup-node@v4
+      - name: Install the toolchain named in rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Restore the Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Lint with Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --workspace
+
+  engine:
+    name: Engine (WebAssembly)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: "pnpm"
+          persist-credentials: false
 
-      - name: 🧩 Install Dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
 
-      - name: 🏗️ Production Build
-        run: pnpm build
+      - name: Install the toolchain named in rust-toolchain.toml
+        run: rustup toolchain install
 
-      - name: 🔬 Typecheck Packages
-        run: pnpm typecheck
+      - name: Restore the Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: 🧹 Lint with Biome
+      - name: Install wasm-bindgen
+        run: |
+          if ! wasm-bindgen --version 2>/dev/null | grep -qF "$WASM_BINDGEN_VERSION"; then
+            cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION" --locked
+          fi
+
+      - name: Build WebAssembly
+        run: pnpm --filter @vats-editor/engine build:wasm
+
+      - name: Compare with ProseMirror
+        run: pnpm --filter @vats-editor/engine test:compare
+        env:
+          EDITS: 20000
+
+      - name: Check the download size
+        run: pnpm --filter @vats-editor/engine size
+
+      - name: Share the WebAssembly with the other jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-wasm
+          path: packages/engine/wasm
+          if-no-files-found: error
+          retention-days: 3
+
+  javascript:
+    name: Lint, types and build
+    needs: engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Get the WebAssembly
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engine-wasm
+          path: packages/engine/wasm
+
+      - name: Lint
         run: pnpm lint
 
-      - name: 🌐 Install Browser for Tests
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Build the demo page
+        run: pnpm --filter vats-editor-demo build:page
+
+      - name: Check the demo download size
+        run: pnpm --filter vats-editor-demo size
+
+  browsers:
+    name: Browser ${{ matrix.browser }}
+    needs: engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            projects: chromium,phone
+          - browser: firefox
+            projects: firefox
+          - browser: webkit
+            projects: webkit,iphone
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Get the WebAssembly
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engine-wasm
+          path: packages/engine/wasm
+
+      - name: Restore the browser
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ matrix.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install the browser
+        run: pnpm --filter @vats-editor/engine exec playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Engine tests
+        run: pnpm --filter @vats-editor/engine test:browser
+        env:
+          BROWSERS: ${{ matrix.projects }}
+
+      # Both suites run even when one fails, so a single push shows every failure.
+      - name: Interface tests
+        if: ${{ !cancelled() }}
+        run: pnpm --filter vats-editor-demo test:browser
+        env:
+          BROWSERS: ${{ matrix.projects }}
+
+      - name: Keep screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-${{ matrix.browser }}
+          path: |
+            packages/engine/test-results
+            apps/editor/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  web-e2e:
+    name: Version 1 end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Build the core package
+        run: pnpm --filter @vats-editor/core build
+
+      - name: Build the web app
+        run: pnpm --filter vats-next-app build
+
+      - name: Install Chromium
         run: pnpm --filter vats-next-app exec playwright install --with-deps chromium
 
-      - name: 🎭 Browser Tests
-        run: pnpm test:e2e
+      - name: Test
+        run: pnpm --filter vats-next-app test:e2e
+
+      - name: Keep screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-version-1
+          path: apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  pages:
+    name: Publish the demo
+    needs: [rust, engine, javascript, browsers, web-e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Build the core package
+        run: pnpm --filter @vats-editor/core build
+
+      - name: Export the web app as static files
+        run: pnpm --filter vats-next-app build
+        env:
+          STATIC_EXPORT: "true"
+          NEXT_PUBLIC_BASE_PATH: /vats-editor
+
+      - name: Prepare the pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: apps/web/out
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

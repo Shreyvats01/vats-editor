@@ -17,10 +17,12 @@ vats-editor/
 │   │   ├── src/plugins/      # UploadImagesPlugin
 │   │   └── src/utils/        # Atoms, store, URL & Markdown helpers
 │   ├── engine/        # Link between the page and the Rust engine, private ('@vats-editor/engine')
+│   ├── react/         # Interface of version 2: page, menus and toolbars, private ('@vats-editor/react')
 │   └── tsconfig/      # Shared TypeScript configuration
 ├── crates/            # Rust document engine, Markdown and HTML converter, and their WebAssembly bindings
 ├── apps/
-│   └── web/           # Next.js 15 App Router demo ('vats-next-app')
+│   ├── editor/        # Page to try version 2 on, private ('vats-editor-demo')
+│   └── web/           # Next.js 15 App Router demo of version 1 ('vats-next-app')
 ├── docs/              # In-repo developer guides and API references
 ├── docs/decisions/    # Architecture Decision Records (ADRs)
 ├── wiki/              # GitHub Wiki source pages
@@ -60,6 +62,9 @@ Every commit must follow the [Conventional Commits](https://www.conventionalcomm
 #### Allowed Scopes:
 - `core` / `headless`: The core editor package (`packages/headless`).
 - `web`: The Next.js demo application (`apps/web`).
+- `engine`: The Rust crates and their link to the page (`crates`, `packages/engine`).
+- `react`: The interface of version 2 (`packages/react`).
+- `editor`: The demo page of version 2 (`apps/editor`).
 - `extensions`: Tiptap custom nodes/extensions (`twitter`, `math`, `image`, etc.).
 - `plugins`: ProseMirror plugins (`upload`, etc.).
 - `ui`: UI selector components and toolbars.

@@ -265,6 +265,11 @@ fn clean_block(node: &Node, out: &mut Vec<Node>, depth: usize) {
             if !media.str("src").is_some_and(is_safe) {
                 media.attrs.shift_remove("src");
             }
+            if node.is("image") {
+                media = media
+                    .with("caption", node.str("caption").and_then(safe_caption))
+                    .with("align", node.str("align").and_then(safe_align));
+            }
             out.push(media);
         }
         "horizontalRule" => out.push(copy(&[], vec![])),
@@ -362,6 +367,16 @@ pub fn safe_image(url: &str) -> Option<&str> {
         _ => false,
     });
     (safe && !url.trim().is_empty()).then_some(url)
+}
+
+/// Captions are a single line of text.
+pub fn safe_caption(text: &str) -> Option<String> {
+    let words: Vec<&str> = text.split_ascii_whitespace().collect();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
+pub fn safe_align(value: &str) -> Option<&str> {
+    ["left", "center", "right"].contains(&value).then_some(value)
 }
 
 /// Nothing but a color may end up in a style, where a document could otherwise load files or cover the page.

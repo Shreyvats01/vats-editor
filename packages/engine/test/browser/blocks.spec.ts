@@ -162,6 +162,13 @@ test("Escape selects blocks, and the keyboard works on all of them", async ({ la
   expect(await lab.outline()).toBe("two\nthree!\none\nfour");
 });
 
+test("Escape after Shift and the down arrow selects one line", async ({ lab, page }) => {
+  await lab.open([p("one"), p("two"), p("three")]);
+  await lab.select(1, 6);
+  await lab.press("Escape");
+  await expect(page.locator(".vats-selected")).toHaveText(["one"]);
+});
+
 test("the keyboard of a phone works on selected blocks", async ({ lab, page }) => {
   await lab.open([p("one"), p("two"), p("three")]);
   const send = (inputType: string) =>
@@ -177,6 +184,52 @@ test("the keyboard of a phone works on selected blocks", async ({ lab, page }) =
   await lab.press("Escape");
   expect(await send("deleteContentBackward")).toBe(true);
   expect(await lab.outline()).toBe("one\nthree");
+});
+
+test("Enter acts at once in code and on selected blocks, and only once", async ({ lab, page }) => {
+  await lab.open([{ type: "codeBlock", content: [{ type: "text", text: "a" }] }, p("end")]);
+  await lab.cursorIn("a");
+  await lab.press("Enter");
+  await page.keyboard.press("b");
+  expect(await lab.blocks()).toEqual(["codeBlock: a\nb", "paragraph: end"]);
+  await lab.cursorIn("end");
+  await lab.press("Escape");
+  await lab.press("Enter");
+  await expect(page.locator(".vats-selected")).toHaveCount(0);
+  // ProseMirror gives iPhones 200 ms to handle Enter themselves.
+  await page.waitForTimeout(300);
+  expect(await lab.blocks()).toEqual(["codeBlock: a\nb", "paragraph: end"]);
+});
+
+test("Shift and Enter break the line once, and never start a paragraph", async ({ lab, page }) => {
+  await lab.open([p("one"), p("two")]);
+  await lab.cursorIn("one");
+  await lab.press("Shift+Enter");
+  await page.waitForTimeout(300);
+  await lab.type("x");
+  await lab.press("Shift+Enter");
+  await page.keyboard.press("y");
+  await page.waitForTimeout(300);
+  expect(await lab.blocks()).toEqual(["paragraph: one<br>x<br>y", "paragraph: two"]);
+  await lab.press("Shift+Enter");
+  await lab.press("Enter");
+  await lab.type("z");
+  expect(await lab.blocks()).toEqual(["paragraph: one<br>x<br>y<br>", "paragraph: z", "paragraph: two"]);
+});
+
+test("no Enter gets lost between lines of one letter", async ({ lab, page }) => {
+  await lab.open([p("one"), p("two")]);
+  await lab.cursorIn("one");
+  // As fast as it goes, and then slower than the 200 ms after which ProseMirror steps in on iPhones.
+  for (const pause of [0, 300]) {
+    for (const key of ["Enter", "a", "Enter", "b", "Shift+Enter", "c", "Shift+Enter", "d", "Enter", "e"]) {
+      await page.keyboard.press(key);
+      if (pause) await page.waitForTimeout(pause);
+    }
+  }
+  await page.waitForTimeout(300);
+  const lines = ["paragraph: a", "paragraph: b<br>c<br>d", "paragraph: e"];
+  expect(await lab.blocks()).toEqual(["paragraph: one", ...lines, ...lines, "paragraph: two"]);
 });
 
 test("selected blocks grow out of a list one level at a time", async ({ lab, page }) => {
@@ -238,7 +291,7 @@ test("stays in step through a long run of random block commands", async ({ lab, 
   ];
   for (let i = 0; i < 500; i++) {
     if (below(3) === 0) {
-      for (const char of ["a", "word", "- ", "1. ", "[] ", "> ", "**b**", "😀"][below(8)] ?? "") {
+      for (const char of ["a", "word", "- ", "1. ", "[] ", "> ", "**b**", "\u{1F600}"][below(8)] ?? "") {
         await page.keyboard.insertText(char);
       }
     } else await lab.press(keys[below(keys.length)] ?? "Enter");

@@ -13,6 +13,8 @@ interface Edit {
   time: number;
   /** Follows from a change the engine made itself, and is undone along with it. */
   joins: boolean;
+  /** Undone on its own, also when it follows other edits closely. */
+  alone: boolean;
 }
 
 export type BlockCommand = "moveUp" | "moveDown" | "duplicate" | "delete" | "nest" | "unnest";
@@ -34,6 +36,11 @@ export interface LinkedEditorOptions {
 }
 
 const FROM_ENGINE = "fromEngine";
+/** Marks a transaction that continues the one before it, so that undo takes both back together. */
+export const CONTINUES = "continues";
+const ALONE = "alone";
+/** Makes undo take this transaction back on its own, also right after other edits. For buttons and menus. */
+export const alone = (tr: Transaction) => tr.setMeta(ALONE, true);
 
 /** Rust text cannot hold half an emoji. The replacement has the same length, so positions still agree. */
 const encode = (value: unknown) =>
@@ -41,7 +48,7 @@ const encode = (value: unknown) =>
 
 const send = (engine: Engine, edit: Edit) => {
   if (edit.joins) engine.amend(edit.steps);
-  else engine.apply(edit.steps, edit.anchor, edit.head, edit.time);
+  else engine.apply(edit.steps, edit.anchor, edit.head, edit.time, edit.alone);
 };
 
 /**
@@ -97,11 +104,18 @@ export class LinkedEditor {
     const { state, transactions } = this.view.state.applyTransaction(tr);
     this.view.updateState(state);
 
-    const joins = Boolean(tr.getMeta(FROM_ENGINE));
+    const joins = Boolean(tr.getMeta(FROM_ENGINE) || tr.getMeta(CONTINUES));
     const steps = transactions.filter((tr) => !tr.getMeta(FROM_ENGINE)).flatMap((tr) => tr.steps);
     if (steps.length) {
       const { anchor, head } = selection;
-      this.#report({ steps: encode(steps), anchor, head, time: this.#timeOf(tr), joins });
+      this.#report({
+        steps: encode(steps),
+        anchor,
+        head,
+        time: this.#timeOf(tr),
+        joins,
+        alone: Boolean(tr.getMeta(ALONE)),
+      });
     }
     this.#options.onChange?.(state);
   }

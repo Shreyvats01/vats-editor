@@ -18,6 +18,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     permissions: ["clipboard-read", "clipboard-write"],
     colorScheme: "light",
+    screenshot: process.env.CI ? "only-on-failure" : "off",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

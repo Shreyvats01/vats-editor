@@ -38,8 +38,10 @@ impl Engine {
         self.0.size()
     }
 
-    pub fn apply(&mut self, steps: &str, anchor: usize, head: usize, time: f64) -> Result<(), JsError> {
-        self.0.apply(steps, Selection { anchor, head }, time).map_err(to_js)
+    pub fn apply(&mut self, steps: &str, anchor: usize, head: usize, time: f64, alone: bool) -> Result<(), JsError> {
+        self.0
+            .apply(steps, Selection { anchor, head }, time, alone)
+            .map_err(to_js)
     }
 
     pub fn amend(&mut self, steps: &str) -> Result<(), JsError> {

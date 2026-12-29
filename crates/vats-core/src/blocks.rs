@@ -239,6 +239,7 @@ impl Editor<'_> {
             selection.anchor.min(selection.head),
             selection.anchor.max(selection.head),
         );
+        let to = without_next_line(doc, from, to)?;
         let (start, end) = (doc.resolve(from).ok()?, doc.resolve(to).ok()?);
         let mut depth = start.shared_depth(to);
         if start.node(depth).inline_content() {
@@ -715,9 +716,14 @@ fn spot(doc: &DynamicNode, from: usize, to: usize, pos: usize) -> Spot {
         return Spot::Start;
     }
     let mut blocks = text_blocks(doc, from, to);
-    let found = blocks
-        .iter()
-        .position(|block| (block.start..=block.start + block.size).contains(&pos));
+    // A selection that reaches the next line without holding any of it ends with the last words before.
+    let found = if pos > to {
+        blocks.len().checked_sub(1)
+    } else {
+        blocks
+            .iter()
+            .position(|block| (block.start..=block.start + block.size).contains(&pos))
+    };
     let Some(index) = found else {
         return Spot::End;
     };
@@ -725,7 +731,7 @@ fn spot(doc: &DynamicNode, from: usize, to: usize, pos: usize) -> Spot {
     blocks.truncate(index);
     Spot::Text {
         nth: blocks.iter().filter(|other| other.words == block.words).count(),
-        offset: pos - block.start,
+        offset: (pos - block.start).min(block.size),
         words: block.words,
     }
 }
@@ -747,6 +753,20 @@ struct TextBlock {
     start: usize,
     size: usize,
     words: String,
+}
+
+/// Selected text can end at the very start of a line, which then holds none of it. This is where it ends
+/// without that line.
+fn without_next_line(doc: &DynamicNode, from: usize, to: usize) -> Option<usize> {
+    let end = doc.resolve(to).ok()?;
+    let mut depth = end.depth;
+    if !end.parent().inline_content() || end.parent_offset > 0 || end.before(depth)? < from {
+        return Some(to);
+    }
+    while depth > 1 && end.index(depth - 1) == 0 && end.before(depth - 1)? > from {
+        depth -= 1;
+    }
+    end.before(depth)
 }
 
 fn text_blocks(doc: &DynamicNode, from: usize, to: usize) -> Vec<TextBlock> {

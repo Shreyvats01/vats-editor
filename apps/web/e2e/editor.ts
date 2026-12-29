@@ -15,10 +15,13 @@ interface ClipboardFile {
 }
 
 /**
- * Everything the tests need to know about the editor's internals lives here, so
- * the same specs can run against a different engine by changing this file only.
+ * Everything the tests need to know about the editor lives here, so that the same specs also run
+ * against version 2, which brings a page object of its own (`apps/editor/test/version-2.ts`).
  */
 export class EditorPage {
+  /** The start of what "Reset" brings back. */
+  readonly sample: string = "Vats Editor";
+
   constructor(readonly page: Page) {}
 
   get surface() {
@@ -38,6 +41,39 @@ export class EditorPage {
   }
   get uploadPlaceholder() {
     return this.page.locator(".img-placeholder");
+  }
+  get uploadError() {
+    return this.page.getByText("Error uploading image");
+  }
+  get codeBlock() {
+    return this.page.locator(".vats-code-block");
+  }
+  get savedNote() {
+    return this.page.getByText("Saved locally");
+  }
+  get savingNote() {
+    return this.page.getByText("Saving...");
+  }
+  get previewNote() {
+    return this.page.getByText("Preview mode");
+  }
+
+  /** What this version calls a block in its slash menu. */
+  title(command: "Image" | "Youtube" | "To-do List" | "Code"): string {
+    return command;
+  }
+
+  show(view: "Editor" | "Preview" | "Split Inspector") {
+    return this.page.getByRole("tab", { name: view }).click();
+  }
+
+  reset() {
+    return this.page.getByRole("button", { name: "Reset" }).click();
+  }
+
+  async copyHtml() {
+    await this.page.getByRole("button", { name: "Export" }).click();
+    await this.page.getByRole("menuitem", { name: "Copy HTML" }).click();
   }
 
   async open() {
@@ -108,17 +144,23 @@ export class EditorPage {
   }
 }
 
-export const test = base.extend<{ editor: EditorPage }>({
-  editor: async ({ page }, use) => {
+export interface Version {
+  create(page: Page): EditorPage;
+}
+
+export const test = base.extend<{ version: Version; editor: EditorPage }>({
+  version: [{ create: (page) => new EditorPage(page) }, { option: true }],
+  editor: async ({ page, version }, use) => {
     // Tests must not depend on third-party sites such as embeds and analytics.
     await page.route(
       (url) => url.hostname !== "localhost",
       (route) => route.abort(),
     );
-    const editor = new EditorPage(page);
+    const editor = version.create(page);
     await editor.open();
     await use(editor);
   },
 });
 
+export type { Json, ClipboardFile };
 export { expect };

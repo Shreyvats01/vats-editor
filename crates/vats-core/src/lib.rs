@@ -100,12 +100,14 @@ impl Session {
 
     /// Applies an edit made in the browser. Either all steps apply or none do.
     ///
-    /// `before` is the selection before the edit, and `time` is in milliseconds.
-    pub fn apply(&mut self, steps: &str, before: Selection, time: f64) -> Result<(), Error> {
+    /// `before` is the selection before the edit, and `time` is in milliseconds. Undo takes quick edits
+    /// back together, except for one that is `alone`, such as a click on a button.
+    pub fn apply(&mut self, steps: &str, before: Selection, time: f64, alone: bool) -> Result<(), Error> {
+        let source = if alone { Source::Command } else { Source::Page };
         let schema = Arc::clone(&self.schema);
         schema.with_types(|| {
             let steps = steps::parse(steps, &self.defaults)?;
-            self.edit(before, time, Source::Page, |transform| {
+            self.edit(before, time, source, |transform| {
                 steps.into_iter().try_for_each(|step| steps::apply(transform, step))?;
                 Ok(None)
             })

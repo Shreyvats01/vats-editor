@@ -391,6 +391,17 @@ fn turns_text_into_other_text() {
     assert_page(&turn("o|ne\n![picture]\ntw|o", "heading"), "# o|ne\n![picture]\n# tw|o");
 }
 
+/// Shift and the down arrow select a line up to the start of the next one, which is not part of it.
+#[test]
+fn leaves_the_line_alone_that_a_selection_only_touches() {
+    assert_page(&turn("o|ne\n|two", "heading"), "# one\ntwo");
+    assert_page(&turn("o|ne\n- |two\n- three", "heading"), "# one\n- two\n- three");
+    assert_page(&turn("- o|ne\n- |two", "paragraph"), "o|ne|\n- two");
+    assert_page(&block("o|ne\n|two\nthree", Delete), "two\nthree");
+    // The end of a line is part of it.
+    assert_page(&turn("one|\nt|wo", "heading"), "# one\n# two");
+}
+
 #[test]
 fn turns_text_into_lists_and_back() {
     let list = turn(
@@ -544,7 +555,7 @@ fn undo_takes_back_one_command_at_a_time() {
     session.turn_into(selection, "bulletList", &json!({}), 100.0).unwrap();
     assert_page(&page(&session), "- three\none\ntwo");
     let steps = json!([{ "stepType": "replace", "from": 3, "to": 3, "slice": { "content": [{ "type": "text", "text": "x" }] } }]);
-    session.apply(&steps.to_string(), selection, 150.0).unwrap();
+    session.apply(&steps.to_string(), selection, 150.0, false).unwrap();
     let mut undone = Vec::new();
     while session.undo(selection).is_some() {
         undone.push(page(&session));

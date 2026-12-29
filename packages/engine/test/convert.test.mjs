@@ -122,6 +122,8 @@ const createPages = (random) => {
         title: maybe(() => `x${words()}`),
         width: maybe(() => random.pick([200, "50%"])),
         height: maybe(() => 100, 0.1),
+        caption: maybe(() => `x${words()}`.trim().replace(/\s+/g, " ")),
+        align: maybe(() => random.pick(["left", "center", "right"]), 0.2),
       }),
     () => nodes.youtube.create({ src: "https://www.youtube.com/watch?v=x&t=1", start: random.pick([0, 9]) }),
     () => nodes.twitter.create({ src: "https://x.com/a/status/1" }),

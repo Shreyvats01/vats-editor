@@ -6,7 +6,9 @@ use std::rc::Rc;
 use markup5ever_rcdom::{Handle, NodeData};
 use serde_json::Value;
 
-use crate::document::{MAX_DEPTH, Mark, Node, add_mark, as_item, safe_color, safe_image, safe_url, some_block};
+use crate::document::{
+    MAX_DEPTH, Mark, Node, add_mark, as_item, safe_align, safe_caption, safe_color, safe_image, safe_url, some_block,
+};
 use crate::inline::{HARD_SPACE, Line};
 use crate::parser::parse;
 
@@ -224,6 +226,7 @@ impl Reader {
                 out.done.extend(lists(vec![(checked, content)], "bulletList"));
             }
             "table" => self.table(node, marks, out),
+            "figure" => self.figure(element, marks, out),
             "math" => out.line.push(math(&latex_of(node).unwrap_or_else(|| text_of(node)))),
             "o:p" => {
                 // Word fills empty paragraphs with this.
@@ -248,9 +251,9 @@ impl Reader {
                 out.push(self.kind, block);
             }
             "address" | "article" | "aside" | "body" | "caption" | "center" | "dd" | "details" | "dialog" | "div"
-            | "dl" | "dt" | "fieldset" | "figcaption" | "figure" | "footer" | "form" | "header" | "hgroup" | "html"
-            | "legend" | "main" | "nav" | "optgroup" | "option" | "search" | "section" | "summary" | "tbody" | "td"
-            | "tfoot" | "th" | "thead" | "tr" => self.container(element, marks, out),
+            | "dl" | "dt" | "fieldset" | "figcaption" | "footer" | "form" | "header" | "hgroup" | "html" | "legend"
+            | "main" | "nav" | "optgroup" | "option" | "search" | "section" | "summary" | "tbody" | "td" | "tfoot"
+            | "th" | "thead" | "tr" => self.container(element, marks, out),
             _ => self.inline(element, marks, out),
         }
     }
@@ -516,6 +519,34 @@ impl Reader {
                 content.extend(cell.into_iter().flat_map(|block| block.content));
             }
             out.done.push(Node::new("paragraph", Line::of(&content).into_nodes()));
+        }
+    }
+
+    /// An image with its caption. Other things in a figure are blocks of their own.
+    fn figure(&mut self, element: &Element, marks: &Marks, out: &mut Blocks) {
+        out.flush(self.kind);
+        let before = out.done.len();
+        let is_caption = |child: &&Handle| Element::of(child).name == "figcaption";
+        let children = element.node.children.borrow();
+        for child in children.iter().filter(|child| !is_caption(child)) {
+            self.node(child, marks, out);
+        }
+        out.flush(self.kind);
+
+        let mut captions = Blocks::default();
+        for child in children.iter().filter(is_caption) {
+            self.node(child, marks, &mut captions);
+        }
+        let captions = captions.finish();
+        match &mut out.done[before..] {
+            [image] if image.is("image") && captions.iter().all(Node::is_text_block) => {
+                let words: Vec<String> = captions.iter().map(Node::plain_text).collect();
+                let image = std::mem::take(image)
+                    .with("caption", safe_caption(&words.join(" ")))
+                    .with("align", element.attr("data-align").as_deref().and_then(safe_align));
+                out.done[before] = image;
+            }
+            _ => out.done.extend(captions),
         }
     }
 

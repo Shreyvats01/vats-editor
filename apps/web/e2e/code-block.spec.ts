@@ -7,7 +7,7 @@ const codeBlock = (language: string, text: string) => ({
 
 const format = async (editor: EditorPage, language: string, code: string) => {
   await editor.setContent(codeBlock(language, code));
-  await editor.page.locator(".vats-code-block").hover();
+  await editor.codeBlock.hover();
   await editor.page.getByRole("button", { name: "Format code" }).click();
   await editor.page.waitForTimeout(200);
 };
@@ -43,7 +43,7 @@ test("undo restores the code after formatting", async ({ editor, page }) => {
 for (const language of ["html", "css", "sql", "javascript"]) {
   test(`offers no built-in formatter for ${language}`, async ({ editor, page }) => {
     await editor.setContent(codeBlock(language, "<div>code</div>"));
-    await page.locator(".vats-code-block").hover();
+    await editor.codeBlock.hover();
     await expect(page.getByRole("button", { name: "Copy code" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Format code" })).toHaveCount(0);
   });

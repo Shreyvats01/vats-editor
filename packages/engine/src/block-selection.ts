@@ -6,6 +6,17 @@ import { isBlock, isItem } from "./block-ids";
 
 type Direction = -1 | 1;
 
+/**
+ * Selected text can end at the very start of a line, which then holds none of it. This is where it ends without
+ * that line. The engine leaves such a line alone too.
+ */
+const withoutNextLine = ($from: ResolvedPos, $to: ResolvedPos): ResolvedPos => {
+  let { depth } = $to;
+  if (!$to.parent.inlineContent || $to.parentOffset > 0 || $to.before(depth) < $from.pos) return $to;
+  while (depth > 1 && $to.index(depth - 1) === 0 && $to.before(depth - 1) > $from.pos) depth--;
+  return $to.doc.resolve($to.before(depth));
+};
+
 /** One or more neighbouring blocks, selected as a whole. */
 export class BlockSelection extends Selection {
   constructor($anchor: ResolvedPos, $head = $anchor) {
@@ -15,7 +26,8 @@ export class BlockSelection extends Selection {
 
   /** The blocks that a stretch of the document touches, in the innermost parent that holds them all. */
   static around($anchor: ResolvedPos, $head: ResolvedPos): BlockSelection | null {
-    const [$from, $to] = $anchor.pos <= $head.pos ? [$anchor, $head] : [$head, $anchor];
+    const [$from, $end] = $anchor.pos <= $head.pos ? [$anchor, $head] : [$head, $anchor];
+    const $to = withoutNextLine($from, $end);
     let depth = $from.sharedDepth($to.pos);
     if ($from.node(depth).inlineContent) depth--;
     if (depth < 0) return null;
@@ -160,6 +172,14 @@ export const blockSelection = () =>
       handleTextInput: ({ state }) => state.selection instanceof BlockSelection,
       // On Android, Enter on a keyboard is only announced this way.
       handleKeyPress: ({ state, dispatch }, event) => event.key === "Enter" && editBlock(state, dispatch),
+      // Phones keep a selection when it is tapped, so the cursor would never get into the block.
+      handleClick(view, pos) {
+        const { doc, selection, tr } = view.state;
+        const $pos = doc.resolve(pos);
+        if (!(selection instanceof BlockSelection) || !$pos.parent.inlineContent) return false;
+        view.dispatch(tr.setSelection(new TextSelection($pos)));
+        return true;
+      },
       decorations({ doc, selection }) {
         if (!(selection instanceof BlockSelection)) return null;
         const blocks: Decoration[] = [];

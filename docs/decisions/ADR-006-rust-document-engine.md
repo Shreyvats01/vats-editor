@@ -59,6 +59,9 @@ This is above the 16 ms budget, which was set for a desktop computer. A simulate
 ### After Phase 2
 With ids, block commands, search and pasting added, 95% of keys at 1,000 blocks still show within 16 ms on a desktop, and the worst took 24 ms. The simulated phone still takes 48 ms. JavaScript grew to 77 KB and the engine to 157 KB. The converter of [ADR-007](ADR-007-markdown-and-html-conversion.md) loads separately.
 
+### After Phase 3
+The interface of [ADR-008](ADR-008-interface-of-version-2.md) skips off-screen blocks after all. With menus around the page it saves a quarter of the time per key, and the simulated phone takes 40 ms.
+
 ## Alternatives Considered
 
 ### Alternative 1: Keep the document in JavaScript and use Rust for conversion only

@@ -378,6 +378,27 @@ fn turns_addresses_in_markdown_into_links() {
 }
 
 #[test]
+fn figures_are_images_with_a_caption() {
+    html(
+        "<figure><a href='/big'><picture><img src='a.png' alt='A'></picture></a>\
+         <figcaption>The <b>big</b>\n one <i>(2024)</i></figcaption></figure><p>after</p>",
+        r#"<figure><img src="a.png" alt="A"><figcaption>The big one (2024)</figcaption></figure>
+
+after"#,
+    );
+    html(
+        "<figure data-align='center'><img src='a.png'></figure><figure data-align='url(x)'><img src='b.png'></figure>",
+        "<figure data-align=\"center\"><img src=\"a.png\"></figure>\n\n![](b.png)",
+    );
+    // What is not about a single image stays as it is.
+    html(
+        "<figure><pre>code</pre><figcaption>Listing 1</figcaption></figure>\
+         <figure><img src='a.png'><img src='b.png'><figcaption>Both</figcaption></figure>",
+        "```\ncode\n```\n\nListing 1\n\n![](a.png)\n\n![](b.png)\n\nBoth",
+    );
+}
+
+#[test]
 fn survives_absurd_nesting() {
     for text in [
         "<div>".repeat(3000) + "deep",

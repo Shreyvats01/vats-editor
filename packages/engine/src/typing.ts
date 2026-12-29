@@ -9,8 +9,9 @@ import {
 import { InputRule, inputRules, textblockTypeInputRule, undoInputRule } from "prosemirror-inputrules";
 import type { MarkType, NodeType } from "prosemirror-model";
 import { liftListItem, splitListItem } from "prosemirror-schema-list";
-import { type Command, TextSelection } from "prosemirror-state";
+import { type Command, Plugin, TextSelection } from "prosemirror-state";
 import { canJoin, findWrapping } from "prosemirror-transform";
+import type { EditorView } from "prosemirror-view";
 import { isItem } from "./block-ids";
 import { type DocumentSchema, documentSchema } from "./document-schema";
 
@@ -141,4 +142,92 @@ export const typingKeys: Record<string, Command> = {
   Backspace: chainCommands(undoInputRule, leaveList, toText, baseKeymap.Backspace as Command),
   Tab: indentCode,
   "Shift-Tab": outdentCode,
+};
+
+/** Also iPads, which say they are a Mac. This is how ProseMirror tells. */
+const isIPhone =
+  typeof navigator !== "undefined" &&
+  /Apple Computer/.test(navigator.vendor) &&
+  (/Mobile\/\w+/.test(navigator.userAgent) || navigator.maxTouchPoints > 2);
+
+const LATE = 250;
+
+/**
+ * On phones, ProseMirror leaves Enter to the browser, which keeps the keyboard in the right state, and then looks
+ * for a new paragraph on the page. If there is none, iPhones get one 200 ms later. That goes wrong in two ways:
+ *
+ * - In code, on selected blocks and together with Shift, Enter does something else than start a paragraph.
+ * - Safari ignores Enter after the first letter of a line, because the text node it wrote that letter to has been
+ *   replaced. What is typed in those 200 ms would then end up on the line before.
+ */
+export const enterOnPhones = () => {
+  /** An Enter on an iPhone that the browser has not acted on so far. */
+  let waiting: KeyboardEvent | null = null;
+  /** When Enter was last dealt with here, so that the one that follows on iPhones is not needed. */
+  let doneAt = Number.NEGATIVE_INFINITY;
+  let isPressing = false;
+  const press = (view: EditorView, shiftKey: boolean) => {
+    isPressing = true;
+    const enter = new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, shiftKey });
+    const isHandled = view.someProp("handleKeyDown", (handle) => handle(view, enter));
+    isPressing = false;
+    return Boolean(isHandled);
+  };
+  /** Carries out an Enter that the browser ignored, before whatever comes next. */
+  const catchUp = (view: EditorView, { timeStamp }: Event) => {
+    const missed = waiting?.defaultPrevented ? null : waiting;
+    waiting = null;
+    if (!missed) return false;
+    press(view, missed.shiftKey);
+    doneAt = timeStamp;
+    return true;
+  };
+
+  return new Plugin({
+    props: {
+      handleKeyDown(view, { key, isTrusted, timeStamp }) {
+        // Only the Enter that ProseMirror makes up is of interest here.
+        if (isPressing || isTrusted || key !== "Enter") return false;
+        if (timeStamp - doneAt < LATE) return true;
+        const withShift = waiting?.shiftKey;
+        waiting = null;
+        return withShift ? press(view, true) : false;
+      },
+      handleDOMEvents: {
+        keydown(view, event) {
+          if (!isIPhone || !view.editable) return false;
+          catchUp(view, event);
+          const { key, keyCode, isComposing, ctrlKey, altKey, metaKey } = event;
+          if (key !== "Enter" || keyCode !== 13 || isComposing || ctrlKey || altKey || metaKey) return false;
+          doneAt = Number.NEGATIVE_INFINITY;
+          const { selection } = view.state;
+          if (selection instanceof TextSelection && !selection.$from.parent.type.spec.code) {
+            waiting = event;
+            return false;
+          }
+          // Without Shift, which the keyboard also reports when it is about to write a capital.
+          if (!press(view, false)) return false;
+          event.preventDefault();
+          return true;
+        },
+        beforeinput(view, event) {
+          const { inputType, data, isComposing } = event;
+          if (inputType === "insertParagraph" || inputType === "insertLineBreak") waiting = null;
+          // Dictated words and suggestions come without a key. The browser would still put them on the old line.
+          if (inputType === "insertText" && data && !isComposing && catchUp(view, event)) {
+            const { from, to } = view.state.selection;
+            const insert = () => view.state.tr.insertText(data, from, to).scrollIntoView();
+            if (!view.someProp("handleTextInput", (handle) => handle(view, from, to, data, insert)))
+              view.dispatch(insert());
+            event.preventDefault();
+            return true;
+          }
+          if (inputType !== "insertLineBreak" || isComposing || !press(view, true)) return false;
+          if (isIPhone) doneAt = event.timeStamp;
+          event.preventDefault();
+          return true;
+        },
+      },
+    },
+  });
 };

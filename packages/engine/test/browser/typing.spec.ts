@@ -118,8 +118,6 @@ test("handles emoji and other scripts", async ({ lab, page, browserName }) => {
   await lab.open();
   await page.keyboard.insertText("日本語 😀👩‍👩‍👧‍👦 नमस्ते שלום");
   await lab.press("Enter");
-  // A simulated iPhone takes 200 ms to handle Enter. See speed.spec.ts.
-  await page.waitForTimeout(250);
   await page.keyboard.insertText("🇮🇳");
   await lab.press("Backspace");
   const [first, second] = await lab.blocks();
@@ -143,7 +141,7 @@ test("pastes rich text", async ({ lab, page }) => {
 });
 
 test("recovers when the engine refuses an edit", async ({ lab, page }) => {
-  await lab.open([p("an emoji 😀 here")]);
+  await lab.open([p("an emoji \u{1F600} here")]);
   // Browsers never cut an emoji in half, but a careless extension could.
   await page.evaluate(() => {
     const { view } = window.lab.linked;
@@ -203,7 +201,7 @@ test("stays in step through a long run of random keys", async ({ lab, page }) =>
     ...["ControlOrMeta+b", "ControlOrMeta+Alt+1", "ControlOrMeta+Alt+0", "ControlOrMeta+z", "ControlOrMeta+Shift+z"],
   ];
   for (let i = 0; i < 400; i++) {
-    if (below(2)) await page.keyboard.insertText(["a", " ", "word ", "# ", "é", "😀", "日本"][below(7)] ?? "");
+    if (below(2)) await page.keyboard.insertText(["a", " ", "word ", "# ", "é", "\u{1F600}", "日本"][below(7)] ?? "");
     else await lab.press(keys[below(keys.length)] ?? "Enter");
     if (i % 40 === 0) await lab.expectInStep();
   }

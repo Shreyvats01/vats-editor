@@ -40,7 +40,7 @@ test("a failed upload removes the spinner and keeps the text", async ({ editor, 
   });
   await editor.setContent("<p>text</p>");
   await editor.paste({ files: [image] });
-  await expect(page.getByText("Error uploading image")).toBeVisible();
+  await expect(editor.uploadError).toBeVisible();
   await page.waitForTimeout(500);
   await expect(editor.uploadPlaceholder).toHaveCount(0);
   expect(await editor.blocks()).toEqual(["paragraph: text"]);
@@ -66,7 +66,7 @@ test("uploads files with names outside the Latin alphabet", async ({ editor, pag
   expect(names).toEqual(["写真.png"]);
 });
 
-test.describe("upload endpoint", () => {
+test.describe("upload endpoint", { tag: "@v1" }, () => {
   const png = Buffer.from(PNG_BASE64, "base64");
   const send = (type: string, data: Buffer, headers: Record<string, string> = {}) => ({
     data,

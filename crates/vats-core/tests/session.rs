@@ -34,7 +34,7 @@ fn cursor(pos: usize) -> Selection {
 fn insert(session: &mut Session, pos: usize, text: &str, time: f64) {
     let slice = json!({ "content": [{ "type": "text", "text": text }] });
     let steps = json!([{ "stepType": "replace", "from": pos, "to": pos, "slice": slice }]);
-    session.apply(&steps.to_string(), cursor(pos), time).unwrap();
+    session.apply(&steps.to_string(), cursor(pos), time, false).unwrap();
 }
 
 #[test]
@@ -55,6 +55,24 @@ fn undo_takes_back_typing_in_groups() {
     session.redo(cursor(4)).unwrap();
     assert_eq!(content(&session), paragraph("abcd"));
     assert!(session.redo(cursor(5)).is_none());
+}
+
+#[test]
+fn undo_takes_a_click_on_a_button_back_on_its_own() {
+    let mut session = session(paragraph("a"));
+    insert(&mut session, 2, "b", 0.0);
+    let slice = json!({ "content": [{ "type": "text", "text": "tidy" }] });
+    let steps = json!([{ "stepType": "replace", "from": 1, "to": 3, "slice": slice }]);
+    session.apply(&steps.to_string(), cursor(3), 100.0, true).unwrap();
+    insert(&mut session, 5, "c", 200.0);
+    assert_eq!(content(&session), paragraph("tidyc"));
+
+    session.undo(cursor(6)).unwrap();
+    assert_eq!(content(&session), paragraph("tidy"));
+    session.undo(cursor(5)).unwrap();
+    assert_eq!(content(&session), paragraph("ab"));
+    session.undo(cursor(3)).unwrap();
+    assert_eq!(content(&session), paragraph("a"));
 }
 
 #[test]
@@ -85,7 +103,7 @@ fn a_refused_edit_changes_nothing() {
         json!([{ "stepType": "replace", "from": 1, "to": 3 }, { "stepType": "replace", "from": 0, "to": 50 }]),
     ];
     for steps in refused {
-        let result = session.apply(&steps.to_string(), cursor(1), 0.0);
+        let result = session.apply(&steps.to_string(), cursor(1), 0.0, false);
         assert!(matches!(result, Err(Error::Step(_))), "{steps} gave {result:?}");
         assert_eq!(content(&session), before);
     }
