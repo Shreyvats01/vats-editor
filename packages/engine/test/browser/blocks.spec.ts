@@ -217,6 +217,21 @@ test("Shift and Enter break the line once, and never start a paragraph", async (
   expect(await lab.blocks()).toEqual(["paragraph: one<br>x<br>y<br>", "paragraph: z", "paragraph: two"]);
 });
 
+test("no Enter gets lost between lines of one letter", async ({ lab, page }) => {
+  await lab.open([p("one"), p("two")]);
+  await lab.cursorIn("one");
+  // As fast as it goes, and then slower than the 200 ms after which ProseMirror steps in on iPhones.
+  for (const pause of [0, 300]) {
+    for (const key of ["Enter", "a", "Enter", "b", "Shift+Enter", "c", "Shift+Enter", "d", "Enter", "e"]) {
+      await page.keyboard.press(key);
+      if (pause) await page.waitForTimeout(pause);
+    }
+  }
+  await page.waitForTimeout(300);
+  const lines = ["paragraph: a", "paragraph: b<br>c<br>d", "paragraph: e"];
+  expect(await lab.blocks()).toEqual(["paragraph: one", ...lines, ...lines, "paragraph: two"]);
+});
+
 test("selected blocks grow out of a list one level at a time", async ({ lab, page }) => {
   await lab.open([p("top"), list("bulletList", ["a", list("bulletList", "b", "c")], "d"), p("end")]);
   const selected = page.locator(".vats-selected");
