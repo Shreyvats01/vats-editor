@@ -35,10 +35,14 @@ if (process.argv.includes("--parts")) {
   const parts = {};
   for (const path of first)
     for (const [file, { bytesInOutput }] of Object.entries(outputs[path].inputs)) {
-      const part = file.match(/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?((?:@[^/]+\/)?[^/]+)/)?.[1] ?? file.split("/src/")[0];
+      const part =
+        file.match(/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?((?:@[^/]+\/)?[^/]+)/)?.[1] ??
+        file.split("/src/")[0];
       parts[part] = (parts[part] ?? 0) + bytesInOutput;
     }
   console.log("\nBefore compression:");
-  for (const [part, bytes] of Object.entries(parts).sort((a, b) => b[1] - a[1]).slice(0, 16))
+  for (const [part, bytes] of Object.entries(parts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 16))
     console.log(`  ${(bytes / 1024).toFixed(1).padStart(6)} KB  ${part}`);
 }
