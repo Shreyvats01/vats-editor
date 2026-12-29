@@ -25,7 +25,7 @@ for (const [query, command] of [
   test(`finds "${command}" when searching for "${query}"`, async ({ editor }) => {
     await editor.setContent("<p></p>");
     await editor.type(`/${query}`);
-    await expect(editor.selectedCommand).toHaveText(command);
+    await expect(editor.selectedCommand).toHaveText(editor.title(command));
   });
 }
 
@@ -56,7 +56,7 @@ test("does nothing inside a code block", async ({ editor, page }) => {
     type: "doc",
     content: [{ type: "codeBlock", content: [{ type: "text", text: "a" }] }],
   });
-  await page.locator(".vats-code-block code").click();
+  await editor.codeBlock.locator("code").click();
   await page.keyboard.press("End");
   await editor.type(" /x");
   await expect(editor.slashMenu).toHaveCount(0);
@@ -65,7 +65,7 @@ test("does nothing inside a code block", async ({ editor, page }) => {
   expect(await editor.blocks()).toEqual(["codeBlock: a /x\nb"]);
 });
 
-test("a keydown handler that returns handleCommandNavigation keeps working", async ({ editor, page }) => {
+test("a keydown handler that returns handleCommandNavigation keeps working", { tag: "@v1" }, async ({ editor, page }) => {
   // 1.0.0 told every app to install this handler, so upgrading must be enough to fix the menu.
   await editor.setContent("<p></p>");
   await editor.type("/list");
