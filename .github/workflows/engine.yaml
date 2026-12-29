@@ -7,6 +7,9 @@ on:
       - "crates/**"
       - "vendor/**"
       - "packages/engine/**"
+      - "packages/react/**"
+      - "apps/editor/**"
+      - "apps/web/e2e/**"
       - "Cargo.*"
       - "rust-toolchain.toml"
       - ".github/workflows/engine.yaml"
@@ -74,7 +77,7 @@ jobs:
         run: pnpm --filter @vats-editor/engine build:wasm
 
       - name: 🔬 Typecheck
-        run: pnpm --filter @vats-editor/engine check
+        run: pnpm --filter @vats-editor/engine --filter @vats-editor/react --filter vats-editor-demo check
 
       - name: ⚖️ Compare with ProseMirror
         run: pnpm --filter @vats-editor/engine test:compare
@@ -82,7 +85,10 @@ jobs:
           EDITS: 20000
 
       - name: 📏 Download Budgets
-        run: pnpm --filter @vats-editor/engine size
+        run: |
+          pnpm --filter @vats-editor/engine size
+          pnpm --filter vats-editor-demo build:page
+          pnpm --filter vats-editor-demo size
 
       - name: ⬆️ Share WebAssembly
         uses: actions/upload-artifact@v4
@@ -119,7 +125,14 @@ jobs:
       - name: 🌐 Install Browser
         run: pnpm --filter @vats-editor/engine exec playwright install --with-deps ${{ matrix.browser }}
 
-      - name: 🎭 Browser Tests
+      - name: 🎭 Engine Tests
         run: pnpm --filter @vats-editor/engine test:browser
+        env:
+          BROWSERS: ${{ matrix.projects }}
+
+      # The interface, its accessibility, and what version 1 is tested with.
+      - name: 🖼️ Editor Tests
+        if: ${{ !cancelled() }}
+        run: pnpm --filter vats-editor-demo test:browser
         env:
           BROWSERS: ${{ matrix.projects }}
