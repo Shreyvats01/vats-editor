@@ -1,10 +1,12 @@
+import { Editor, type LinkedEditor, documentSchema } from "../src";
 import { checks } from "./checks";
 import { longText, shortText } from "./content";
-import { type LabEditor, createEditor, schema } from "./editor";
+
+const { nodes, marks } = documentSchema;
 
 declare global {
   interface Window {
-    lab: LabEditor & { load(content: unknown): void; restarts: string[]; keys: number[] };
+    lab: { editor: Editor; linked: LinkedEditor; load(content: unknown): void; restarts: string[]; keys: number[] };
   }
   /** The compiled engine as base64, put in place by the build. Absent when it is a file of its own. */
   const WASM_BASE64: string | undefined;
@@ -28,7 +30,7 @@ const wasm = () =>
     ? new URL("vats_wasm_bg.wasm", document.baseURI)
     : Uint8Array.from(atob(WASM_BASE64), (char) => char.charCodeAt(0));
 
-let editor: LabEditor;
+let editor: Editor;
 const restarts: string[] = [];
 /** Milliseconds from each key or input to the end of the work it caused. */
 let keys: number[] = [];
@@ -54,17 +56,18 @@ const later = () => {
 const showButtons = () => {
   const { state } = editor.linked.view;
   const { $from, from, to, empty } = state.selection;
-  const { bold } = schema.marks;
-  const isBold = empty ? bold.isInSet(state.storedMarks ?? $from.marks()) : state.doc.rangeHasMark(from, to, bold);
+  const isBold = empty
+    ? marks.bold.isInSet(state.storedMarks ?? $from.marks())
+    : state.doc.rangeHasMark(from, to, marks.bold);
   tools.bold.setAttribute("aria-pressed", String(Boolean(isBold)));
   tools.heading.setAttribute("aria-pressed", String($from.parent.type.name === "heading"));
 };
 
 const load = (content: unknown) => {
-  editor?.linked.destroy();
+  editor?.destroy();
   keys = [];
   let started = 0;
-  editor = createEditor(find("#editor"), {
+  editor = new Editor(find("#editor"), {
     content,
     wasm: wasm(),
     onChange: () => {
@@ -94,19 +97,19 @@ const load = (content: unknown) => {
       },
     },
   });
-  window.lab = { ...editor, load, restarts, keys };
-  editor.linked.ready.then(showStatus, (error) => {
+  window.lab = { editor, linked: editor.linked, load, restarts, keys };
+  editor.ready.then(showStatus, (error) => {
     find("#status").textContent = `The engine did not load: ${error}`;
   });
   showButtons();
 };
 
 const tools = {
-  bold: button("Bold", () => editor.toggleBold()),
-  heading: button("Heading", () => editor.setHeading(1)),
-  text: button("Text", () => editor.setParagraph()),
-  undo: button("Undo", () => editor.linked.undo()),
-  redo: button("Redo", () => editor.linked.redo()),
+  bold: button("Bold", () => editor.toggleMark(marks.bold)),
+  heading: button("Heading", () => editor.turnInto(nodes.heading, { level: 1 })),
+  text: button("Text", () => editor.turnInto(nodes.paragraph)),
+  undo: button("Undo", () => editor.undo()),
+  redo: button("Redo", () => editor.redo()),
 };
 find("#tools").append(...Object.values(tools));
 

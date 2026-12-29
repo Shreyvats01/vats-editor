@@ -9,8 +9,8 @@ const usePlainProseMirror = (lab: Lab) =>
     const View = view.constructor as new (place: Element | null, props: object) => typeof view;
     const place = document.createElement("div");
     document.querySelector("#editor")?.after(place);
-    // The last plugin holds the standard keys: Enter, Backspace and so on.
-    const plain = new View(place, { state: State.create({ schema, plugins: plugins.slice(-1) }) });
+    // The last plugins hold the typing keys, such as Enter, and give blocks their ids.
+    const plain = new View(place, { state: State.create({ schema, plugins: plugins.slice(-3) }) });
     Object.assign(window, { plain });
     plain.focus();
   });

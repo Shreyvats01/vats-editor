@@ -7,7 +7,7 @@ import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { outputFiles } = await build({
-  entryPoints: [join(root, "lab/editor.ts")],
+  entryPoints: [join(root, "src/index.ts")],
   bundle: true,
   minify: true,
   format: "esm",
