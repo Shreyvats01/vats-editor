@@ -216,7 +216,7 @@
       "attrs": {}
     },
     "code": {
-      "excludes": "_",
+      "excludes": "code textStyle bold italic strike underline highlight",
       "attrs": {}
     },
     "italic": {

@@ -18,6 +18,8 @@ const { outputFiles } = await build({
 const downloads = [
   { name: "JavaScript for a minimal editor", budget: 130, bytes: outputFiles[0].contents },
   { name: "Rust engine", budget: 350, bytes: readFileSync(join(root, "wasm/vats_wasm_bg.wasm")) },
+  // Only loaded to paste, import and export.
+  { name: "Markdown and HTML", budget: 400, bytes: readFileSync(join(root, "wasm/vats_convert_wasm_bg.wasm")) },
 ];
 const kb = (bytes) => (bytes.length / 1024).toFixed(1);
 for (const { name, budget, bytes } of downloads) {

@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { Schema } from "prosemirror-model";
+import * as converter from "../wasm/vats_convert_wasm.js";
 import { Engine, initSync } from "../wasm/vats_wasm.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url));
@@ -23,6 +24,8 @@ export const source = await import(compiled);
 const { schemaToJson } = source;
 
 initSync({ module: read("../wasm/vats_wasm_bg.wasm") });
+converter.initSync({ module: read("../wasm/vats_convert_wasm_bg.wasm") });
+export { converter };
 
 /** The schema and showcase document of version 1, whose saved documents must keep working. */
 export const schema = new Schema(JSON.parse(read("fixtures/v1-schema.json")));

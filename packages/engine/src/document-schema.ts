@@ -248,7 +248,9 @@ const nodes = {
   },
 } satisfies Record<string, NodeSpec>;
 
-const colorOf = (value: unknown) => (typeof value === "string" && value ? value : null);
+/** Nothing but a color may end up in a style, where a document could otherwise load files or cover the page. */
+const colorOf = (value: unknown) =>
+  typeof value === "string" && /^[\w#(),.%/ -]+$/.test(value) && !/url\(/i.test(value) ? value : null;
 
 const marks = {
   link: {
@@ -272,7 +274,7 @@ const marks = {
   textStyle: {
     attrs: { color: { default: null } },
     parseDOM: [{ style: "color", getAttrs: (value) => (colorOf(value) ? { color: value } : false) }],
-    toDOM: ({ attrs }) => ["span", attributes({ style: attrs.color && `color: ${attrs.color}` }), 0],
+    toDOM: ({ attrs }) => ["span", attributes({ style: colorOf(attrs.color) && `color: ${attrs.color}` }), 0],
   },
   bold: {
     parseDOM: [
@@ -283,7 +285,13 @@ const marks = {
     ],
     toDOM: () => ["strong", 0],
   },
-  code: { code: true, excludes: "_", parseDOM: [{ tag: "code" }], toDOM: () => ["code", 0] },
+  // Version 1 allowed no other mark on code. A link to a piece of code is common, though.
+  code: {
+    code: true,
+    excludes: "code textStyle bold italic strike underline highlight",
+    parseDOM: [{ tag: "code" }],
+    toDOM: () => ["code", 0],
+  },
   italic: {
     parseDOM: [{ tag: "em" }, { tag: "i" }, { style: "font-style=italic" }],
     toDOM: () => ["em", 0],
@@ -301,7 +309,7 @@ const marks = {
     parseDOM: [{ tag: "mark", getAttrs: (dom) => ({ color: colorOf(dom.getAttribute("data-color")) }) }],
     toDOM: ({ attrs }) => [
       "mark",
-      attributes({ "data-color": attrs.color, style: attrs.color && `background-color: ${attrs.color}` }),
+      attributes({ "data-color": attrs.color, style: colorOf(attrs.color) && `background-color: ${attrs.color}` }),
       0,
     ],
   },
