@@ -2,7 +2,7 @@ import type { Node } from "prosemirror-model";
 import { type EditorState, Plugin, PluginKey } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 
-type Lowlight = ReturnType<typeof import("lowlight")["createLowlight"]>;
+type Lowlight = typeof import("./languages")["lowlight"];
 type Token = [from: number, to: number, className: string];
 interface Tree {
   type: string;
@@ -16,8 +16,8 @@ let loading: Promise<Lowlight> | null = null;
 let lowlight: Lowlight | null = null;
 
 const load = () => {
-  loading ??= import("lowlight").then(({ common, createLowlight }) => {
-    lowlight = createLowlight(common);
+  loading ??= import("./languages").then((languages) => {
+    lowlight = languages.lowlight;
     return lowlight;
   });
   return loading;
