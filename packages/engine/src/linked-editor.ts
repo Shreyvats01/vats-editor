@@ -17,6 +17,12 @@ interface Edit {
 
 export type BlockCommand = "moveUp" | "moveDown" | "duplicate" | "delete" | "nest" | "unnest";
 
+export interface SearchOptions {
+  matchCase?: boolean;
+  /** Skips matches that are only part of a word. */
+  wholeWord?: boolean;
+}
+
 export interface LinkedEditorOptions {
   state: EditorState;
   /** Where the compiled engine comes from. It loads while the editor is already usable. */
@@ -189,6 +195,18 @@ export class LinkedEditor {
   /** Turns the blocks that the selection touches into another type of text, a list or a quote. */
   turnInto(type: NodeType, attrs: Record<string, unknown> = {}) {
     this.#run((engine, anchor, head) => engine.turnInto(anchor, head, type.name, encode(attrs), Date.now()));
+  }
+
+  /** Where a text is on the page. Finds nothing until the engine has loaded. */
+  find(text: string, { matchCase = false, wholeWord = false }: SearchOptions = {}): { from: number; to: number }[] {
+    const ends = this.#engine?.find(text.toWellFormed?.() ?? text, matchCase, wholeWord) ?? new Uint32Array();
+    return Array.from({ length: ends.length / 2 }, (_, i) => ({ from: ends[2 * i] ?? 0, to: ends[2 * i + 1] ?? 0 }));
+  }
+
+  replaceAll(text: string, replacement: string, { matchCase = false, wholeWord = false }: SearchOptions = {}) {
+    this.#run((engine, anchor, head) =>
+      engine.replaceAll(text, matchCase, wholeWord, replacement, anchor, head, Date.now()),
+    );
   }
 
   undo() {

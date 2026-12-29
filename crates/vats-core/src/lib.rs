@@ -7,6 +7,7 @@
 mod blocks;
 mod commands;
 mod history;
+mod search;
 mod steps;
 
 use std::sync::Arc;
@@ -20,6 +21,7 @@ use serde::{Deserialize, Serialize};
 pub use blocks::BlockCommand;
 use blocks::{Editor, Roles};
 use history::{History, Source};
+pub use search::{Match, Query};
 use steps::{Defaults, Step};
 
 #[derive(Debug, thiserror::Error)]
@@ -149,6 +151,23 @@ impl Session {
             .ok_or_else(|| Error::UnknownType(name.to_owned()))?;
         self.edit(range, time, Source::Command, |transform| {
             commands::set_block_type(transform, range, node_type, &attrs).map(|()| None)
+        })
+    }
+
+    pub fn find(&self, query: &Query) -> Vec<Match> {
+        self.schema.with_types(|| query.find(&self.doc))
+    }
+
+    /// Replaces every match in one step of the history.
+    pub fn replace_all(
+        &mut self,
+        query: &Query,
+        replacement: &str,
+        selection: Selection,
+        time: f64,
+    ) -> Result<Option<Change>, Error> {
+        self.edit(selection, time, Source::Command, |transform| {
+            search::replace_all(transform, query, replacement).map(|()| None)
         })
     }
 

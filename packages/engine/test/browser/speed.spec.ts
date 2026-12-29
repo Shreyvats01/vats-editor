@@ -10,7 +10,7 @@ const usePlainProseMirror = (lab: Lab) =>
     const place = document.createElement("div");
     document.querySelector("#editor")?.after(place);
     // The last plugins hold the typing keys, such as Enter, and give blocks their ids.
-    const plain = new View(place, { state: State.create({ schema, plugins: plugins.slice(-3) }) });
+    const plain = new View(place, { state: State.create({ schema, plugins: plugins.slice(-4) }) });
     Object.assign(window, { plain });
     plain.focus();
   });

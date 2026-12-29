@@ -14,6 +14,7 @@ import {
 } from "./block-selection";
 import { type DocumentSchema, documentSchema } from "./document-schema";
 import { type BlockCommand, LinkedEditor, type LinkedEditorOptions } from "./linked-editor";
+import { Search, searchHighlights } from "./search";
 import { typingKeys, typingRules } from "./typing";
 
 const { nodes, marks }: DocumentSchema = documentSchema;
@@ -40,17 +41,30 @@ const isMac = typeof navigator !== "undefined" && /Mac|iP(hone|[oa]d)/.test(navi
 /** A complete editor without any buttons: the blocks, what they do while typing, and the keys. */
 export class Editor {
   readonly linked: LinkedEditor;
+  readonly search: Search;
 
   constructor(place: HTMLElement, { content, plugins = [], ...options }: EditorOptions) {
     const doc = content ? documentSchema.nodeFromJSON(content) : nodes.doc.createAndFill();
     const state = EditorState.create({
       doc: doc ? withBlockIds(doc) : undefined,
       schema: documentSchema,
-      plugins: [...plugins, typingRules(), keymap(this.#keys()), keymap(typingKeys), blockSelection(), blockIds()],
+      plugins: [
+        ...plugins,
+        typingRules(),
+        keymap(this.#keys()),
+        keymap(typingKeys),
+        blockSelection(),
+        searchHighlights(),
+        blockIds(),
+      ],
     });
     this.linked = new LinkedEditor(place, {
       ...options,
       state,
+      onChange: (state) => {
+        this.search.refresh();
+        options.onChange?.(state);
+      },
       props: {
         ...options.props,
         handleDOMEvents: {
@@ -61,6 +75,7 @@ export class Editor {
         },
       },
     });
+    this.search = new Search(this.linked);
   }
 
   get view() {
