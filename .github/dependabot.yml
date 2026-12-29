@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # Keeps the pinned commit of every action current. Updates arrive as one weekly pull request.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]

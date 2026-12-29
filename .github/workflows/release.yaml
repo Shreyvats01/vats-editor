@@ -1,56 +1,59 @@
-name: 🚀 Release
+# Opens or updates the version pull request on main, and publishes once that pull request is merged.
+# Runs only after CI passed on main. Keep this file name: npm trusted publishing is configured with it.
+
+name: Release
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
-
 permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
-    name: 🚀 Version & Publish Packages
+    name: Version and publish
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
     steps:
-      - name: ⬇️ Checkout Repository
-        uses: actions/checkout@v4
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.GH_TOKEN || github.token }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
+          token: ${{ secrets.GH_TOKEN || github.token }}
 
-      - name: 🥡 Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9.5.0
-          run_install: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - name: 🟢 Setup Node.js 22 LTS
-        uses: actions/setup-node@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          registry-url: "https://registry.npmjs.org"
-          cache: "pnpm"
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
 
-      - name: 🧩 Install Dependencies
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: 🏗️ Build Workspace Packages
+      - name: Build the packages
         run: pnpm build
 
-      - name: 🔍 Typecheck & Lint
-        run: |
-          pnpm typecheck
-          pnpm lint
-
-      - name: 📣 Create Release PR or Publish to npm (OIDC Provenance)
+      - name: Version or publish with Changesets
         id: changesets
-        uses: changesets/action@v1
+        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
         with:
           title: "chore(release): version packages 🦋"
           publish: ./scripts/publish-packages.sh
