@@ -1,0 +1,200 @@
+{
+  "topNode": "doc",
+  "nodes": {
+    "paragraph": {
+      "content": "inline*",
+      "group": "block"
+    },
+    "blockquote": {
+      "content": "block+",
+      "group": "block",
+      "defining": true
+    },
+    "bulletList": {
+      "content": "listItem+",
+      "group": "block list",
+      "attrs": {
+        "tight": {
+          "default": true
+        }
+      }
+    },
+    "doc": {
+      "content": "block+"
+    },
+    "hardBreak": {
+      "group": "inline",
+      "inline": true,
+      "linebreakReplacement": true
+    },
+    "heading": {
+      "content": "inline*",
+      "group": "block",
+      "defining": true,
+      "attrs": {
+        "level": {
+          "default": 1
+        }
+      }
+    },
+    "listItem": {
+      "content": "paragraph block*",
+      "defining": true
+    },
+    "orderedList": {
+      "content": "listItem+",
+      "group": "block list",
+      "attrs": {
+        "tight": {
+          "default": true
+        },
+        "start": {
+          "default": 1
+        },
+        "type": {
+          "default": null
+        }
+      }
+    },
+    "text": {
+      "group": "inline"
+    },
+    "image": {
+      "group": "block",
+      "inline": false,
+      "attrs": {
+        "src": {
+          "default": null
+        },
+        "alt": {
+          "default": null
+        },
+        "title": {
+          "default": null
+        },
+        "width": {
+          "default": null
+        },
+        "height": {
+          "default": null
+        }
+      }
+    },
+    "taskList": {
+      "content": "taskItem+",
+      "group": "block list"
+    },
+    "taskItem": {
+      "content": "paragraph block*",
+      "defining": true,
+      "attrs": {
+        "checked": {
+          "default": false
+        }
+      }
+    },
+    "horizontalRule": {
+      "group": "block"
+    },
+    "codeBlock": {
+      "content": "text*",
+      "marks": "",
+      "group": "block",
+      "defining": true,
+      "code": true,
+      "attrs": {
+        "language": {
+          "default": null
+        },
+        "theme": {
+          "default": null
+        },
+        "showLineNumbers": {
+          "default": false
+        }
+      }
+    },
+    "youtube": {
+      "group": "block",
+      "inline": false,
+      "attrs": {
+        "src": {
+          "default": null
+        },
+        "start": {
+          "default": 0
+        },
+        "width": {
+          "default": 640
+        },
+        "height": {
+          "default": 480
+        }
+      }
+    },
+    "twitter": {
+      "group": "block",
+      "inline": false,
+      "attrs": {
+        "src": {
+          "default": null
+        }
+      }
+    },
+    "math": {
+      "marks": "",
+      "group": "inline",
+      "inline": true,
+      "atom": true,
+      "attrs": {
+        "latex": {
+          "default": ""
+        }
+      }
+    }
+  },
+  "marks": {
+    "link": {
+      "inclusive": true,
+      "attrs": {
+        "href": {
+          "default": null
+        },
+        "target": {
+          "default": "_blank"
+        },
+        "rel": {
+          "default": "noopener noreferrer nofollow"
+        },
+        "class": {
+          "default": "text-muted-foreground underline underline-offset-[3px] hover:text-primary transition-colors cursor-pointer"
+        },
+        "title": {
+          "default": null
+        }
+      }
+    },
+    "textStyle": {
+      "attrs": {
+        "color": {
+          "default": null
+        }
+      }
+    },
+    "bold": {},
+    "code": {
+      "excludes": "_",
+      "code": true
+    },
+    "italic": {},
+    "strike": {},
+    "underline": {},
+    "highlight": {
+      "attrs": {
+        "color": {
+          "default": null
+        }
+      }
+    }
+  }
+}
