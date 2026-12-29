@@ -46,7 +46,7 @@ The document itself, saved as JSON, stays the format to store. A trip through Ma
 | Random documents through HTML and back | no difference | 0 in 28,000 |
 | Random documents through Markdown and back | no difference beyond the list above | 0 in 84,000 |
 | Random and damaged input | no crash, always a valid document | 0 failures in 240,000 inputs |
-| Guided fuzzing | no crash, no difference | nothing found in 8.4 million inputs, on the version before the limit on nesting |
+| Guided fuzzing | no crash, no difference | nothing found in 50,000 HTML files, 47,000 Markdown files and 2.1 million saved documents |
 | Slowest of 50 hostile inputs of 80 to 160 KB, on a desktop | none | 0.4 seconds to read it and write it in both formats. Without the limit on nesting, reading alone took up to 7 seconds |
 
 ## Alternatives Considered
