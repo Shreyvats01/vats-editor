@@ -101,8 +101,6 @@ dependencies = [
 [[package]]
 name = "prosemirror"
 version = "0.5.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "70eb3dee6c15aadece03c5ae9a9782af655f4675f109ef71b26e5bc9db8e3fb4"
 dependencies = [
  "derivative",
  "derive-new",

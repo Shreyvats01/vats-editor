@@ -92,7 +92,7 @@ vats-editor/
 
 ### ADR-006: Rust Document Engine Behind the ProseMirror View
 
-- **Status**: Proposed, until typing is confirmed on real phones
+- **Status**: Accepted, after typing was confirmed on a real Android phone and iPhone
 - **Context**: Version 2 needs one document engine for the browser and the server. Browsers only let JavaScript touch the page, and ProseMirror already handles how keyboards and input methods differ.
 - **Decision**: Keep the ProseMirror view for typing and mirror its document in a Rust engine compiled to WebAssembly. Edits go to the engine as steps, and commands and undo come back as steps. The page wins every disagreement.
 - **Alternatives Considered**:
