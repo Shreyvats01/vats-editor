@@ -82,16 +82,7 @@ pub fn block(node: &Node, single_line: bool) -> String {
             format!("{open}{code}{}</code></pre>", escape(&text, single_line))
         }
         "bulletList" | "orderedList" | "taskList" => list(node, single_line),
-        "image" => tag(
-            "img",
-            &[
-                ("src", str("src")),
-                ("alt", str("alt")),
-                ("title", str("title")),
-                ("width", node.size("width")),
-                ("height", node.size("height")),
-            ],
-        ),
+        "image" => image(node),
         "youtube" => {
             let open = tag(
                 "div",
@@ -111,6 +102,30 @@ pub fn block(node: &Node, single_line: bool) -> String {
         }
         _ => children(),
     }
+}
+
+fn image(node: &Node) -> String {
+    let str = |name: &str| node.str(name).map(str::to_owned);
+    let picture = tag(
+        "img",
+        &[
+            ("src", str("src")),
+            ("alt", str("alt")),
+            ("title", str("title")),
+            ("width", node.size("width")),
+            ("height", node.size("height")),
+        ],
+    );
+    let (caption, align) = (node.str("caption"), str("align"));
+    if caption.is_none() && align.is_none() {
+        return picture;
+    }
+    let caption = caption.map(|text| format!("<figcaption>{}</figcaption>", escape(text, true)));
+    format!(
+        "{}{picture}{}</figure>",
+        tag("figure", &[("data-align", align)]),
+        caption.unwrap_or_default()
+    )
 }
 
 /// What readers without the player see.

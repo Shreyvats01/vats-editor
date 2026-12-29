@@ -12,7 +12,9 @@ const compiled = `${packageDir}node_modules/.cache/tests/source-${process.pid}.m
 mkdirSync(`${packageDir}node_modules/.cache/tests`, { recursive: true });
 await build({
   stdin: {
-    contents: ["schema", "document-schema", "block-ids"].map((name) => `export * from "./src/${name}";`).join("\n"),
+    contents: ["schema", "document-schema", "block-ids", "colors"]
+      .map((name) => `export * from "./src/${name}";`)
+      .join("\n"),
     resolveDir: packageDir,
   },
   outfile: compiled,

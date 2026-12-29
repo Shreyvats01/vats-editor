@@ -1,5 +1,6 @@
 export { blockIds, createId, isBlock, withBlockIds } from "./block-ids";
 export { BlockSelection } from "./block-selection";
+export { COLORS, type Color, withColorNames } from "./colors";
 export type { Format } from "./convert";
 export { documentSchema, safeUrl } from "./document-schema";
 export { Editor, type EditorOptions } from "./editor";

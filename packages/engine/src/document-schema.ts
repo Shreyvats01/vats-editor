@@ -24,11 +24,22 @@ const attributes = (attrs: Record<string, unknown>) =>
   >;
 const withId = (node: Node, attrs: Record<string, unknown> = {}) => attributes({ "data-id": node.attrs.id, ...attrs });
 
+const ALIGNMENTS = ["left", "center", "right"];
+const alignOf = (value: string | null) => (value && ALIGNMENTS.includes(value) ? value : null);
+
 /** Sizes are numbers of pixels, or text such as "50%". */
 const sizeOf = (dom: string | globalThis.Node, name: string) => {
   const value = element(dom).getAttribute(name);
   return value && /^\d+$/.test(value) ? Number(value) : value;
 };
+
+const imageOf = (image: Element) => ({
+  src: image.getAttribute("src"),
+  alt: image.getAttribute("alt"),
+  title: image.getAttribute("title"),
+  width: sizeOf(image, "width"),
+  height: sizeOf(image, "height"),
+});
 
 const nodes = {
   paragraph: {
@@ -115,23 +126,32 @@ const nodes = {
       title: { default: null },
       width: { default: null },
       height: { default: null },
+      caption: { default: null },
+      align: { default: null },
     },
     parseDOM: [
       {
-        tag: "img[src]",
-        getAttrs: (dom) => ({
-          ...idOf(dom),
-          src: dom.getAttribute("src"),
-          alt: dom.getAttribute("alt"),
-          title: dom.getAttribute("title"),
-          width: sizeOf(dom, "width"),
-          height: sizeOf(dom, "height"),
-        }),
+        tag: "figure",
+        getAttrs: (dom) => {
+          const image = dom.querySelector("img[src]");
+          return image
+            ? {
+                ...imageOf(image),
+                ...idOf(dom),
+                caption: dom.querySelector("figcaption")?.textContent || null,
+                align: alignOf(dom.getAttribute("data-align")),
+              }
+            : false;
+        },
       },
+      { tag: "img[src]", getAttrs: (dom) => ({ ...imageOf(dom), ...idOf(dom) }) },
     ],
     toDOM: (node) => {
-      const { id: _, ...attrs } = node.attrs;
-      return ["img", withId(node, attrs)];
+      const { id: _, caption, align, ...attrs } = node.attrs;
+      if (!caption && !align) return ["img", withId(node, attrs)];
+      const image = ["img", attributes(attrs)] as const;
+      const figure = attributes({ "data-id": node.attrs.id, "data-align": alignOf(align) });
+      return caption ? ["figure", figure, image, ["figcaption", caption]] : ["figure", figure, image];
     },
   },
   taskList: {
@@ -274,7 +294,12 @@ const marks = {
   textStyle: {
     attrs: { color: { default: null } },
     parseDOM: [{ style: "color", getAttrs: (value) => (colorOf(value) ? { color: value } : false) }],
-    toDOM: ({ attrs }) => ["span", attributes({ style: colorOf(attrs.color) && `color: ${attrs.color}` }), 0],
+    // The attribute lets the interface choose shades that can be read in light and dark.
+    toDOM: ({ attrs }) => [
+      "span",
+      attributes({ "data-text-color": attrs.color, style: colorOf(attrs.color) && `color: ${attrs.color}` }),
+      0,
+    ],
   },
   bold: {
     parseDOM: [

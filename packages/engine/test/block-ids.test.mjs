@@ -87,6 +87,29 @@ test("the document of version 1 opens with its content unchanged and an id on ev
   assert.deepEqual(withBlockIds(opened).toJSON(), opened.toJSON(), "opening it again changes nothing");
 });
 
+test("the colors of version 1 get names, and its default color goes away", () => {
+  const text = (words, type, color) => ({ type: "text", text: words, marks: [{ type, attrs: { color } }] });
+  const old = [
+    text("one ", "textStyle", "#9333EA"),
+    text("two ", "highlight", "var(--novel-highlight-yellow)"),
+    text("three ", "textStyle", "var(--novel-black)"),
+    text("four ", "highlight", "var(--novel-highlight-default)"),
+    text("five", "textStyle", "#123456"),
+  ];
+  const page = schema.nodeFromJSON({ type: "doc", content: [{ type: "paragraph", content: old }] });
+  const upgraded = source.withColorNames(page);
+  upgraded.check();
+  const found = [];
+  upgraded.firstChild.forEach((node) => found.push([node.text, node.marks[0]?.attrs.color]));
+  assert.deepEqual(found, [
+    ["one ", "purple"],
+    ["two ", "yellow"],
+    ["three four ", undefined],
+    ["five", "#123456"],
+  ]);
+  assert.equal(source.withColorNames(upgraded), upgraded, "a current document stays the same");
+});
+
 test("Enter gives the new line a new id", () => {
   const start = open(doc(p("a", "one two"), p("b")));
   assert.deepEqual(show(run(find(start, "one", 3), splitBlock).doc), [

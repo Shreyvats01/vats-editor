@@ -12,6 +12,7 @@ import {
   selectBlocks,
   selectNextBlock,
 } from "./block-selection";
+import { withColorNames } from "./colors";
 import { type Converter, type Format, loadConverter } from "./convert";
 import { type DocumentSchema, documentSchema } from "./document-schema";
 import { type BlockCommand, LinkedEditor, type LinkedEditorOptions } from "./linked-editor";
@@ -58,7 +59,7 @@ export class Editor {
     };
     const doc = content ? documentSchema.nodeFromJSON(content) : nodes.doc.createAndFill();
     const state = EditorState.create({
-      doc: doc ? withBlockIds(doc) : undefined,
+      doc: doc ? withBlockIds(withColorNames(doc)) : undefined,
       schema: documentSchema,
       plugins: [
         ...plugins,
