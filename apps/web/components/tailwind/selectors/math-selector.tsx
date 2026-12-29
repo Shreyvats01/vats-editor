@@ -13,6 +13,9 @@ export const MathSelector = () => {
       variant="ghost"
       size="sm"
       className="rounded-none w-12"
+      aria-label="Equation"
+      aria-pressed={editor.isActive("math")}
+      title="Equation"
       onClick={() => {
         if (editor.isActive("math")) {
           editor.chain().focus().unsetLatex().run();

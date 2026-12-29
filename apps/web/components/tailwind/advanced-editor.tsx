@@ -13,12 +13,11 @@ import {
   ImageResizer,
   type JSONContent,
   getAllContent,
-  handleCommandNavigation,
   handleImageDrop,
   handleImagePaste,
 } from "@vats-editor/core";
-import hljs from "highlight.js";
-import { useCallback, useEffect, useState } from "react";
+import hljs from "highlight.js/lib/common";
+import { useEffect, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { defaultExtensions } from "./extensions";
 import { uploadFn } from "./image-upload";
@@ -32,9 +31,46 @@ import { Separator } from "./ui/separator";
 
 const extensions = [...defaultExtensions, slashCommand];
 
+const STORAGE_KEY = "vats-content";
+const LEGACY_STORAGE_KEY = "novel-content";
+
+const loadContent = (): JSONContent => {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    return saved ? JSON.parse(saved) : defaultEditorContent;
+  } catch {
+    return defaultEditorContent;
+  }
+};
+
+/** Returns whether the browser accepted the document. It refuses when storage is full or turned off. */
+const saveContent = (json: JSONContent): boolean => {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(json));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const clearSavedContent = () => {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // Storage is turned off, so nothing was saved either.
+  }
+};
+
+const highlightCodeBlocks = (html: string) => {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  for (const element of doc.querySelectorAll<HTMLElement>("pre code")) hljs.highlightElement(element);
+  return doc.body.innerHTML;
+};
+
+export type SaveStatus = "Saved" | "Saving" | "Unsaved";
+
 export interface EditorUpdatePayload {
-  editor: EditorInstance;
-  json: JSONContent;
   jsonString: string;
   markdown: string;
   html: string;
@@ -43,15 +79,13 @@ export interface EditorUpdatePayload {
 }
 
 interface TailwindAdvancedEditorProps {
-  initialContent?: JSONContent;
   editable?: boolean;
   className?: string;
   onEditorUpdate?: (payload: EditorUpdatePayload) => void;
-  onSaveStatusChange?: (status: "Saved" | "Saving" | "Unsaved") => void;
+  onSaveStatusChange?: (status: SaveStatus) => void;
 }
 
 export const TailwindAdvancedEditor: React.FC<TailwindAdvancedEditorProps> = ({
-  initialContent,
   editable = true,
   className,
   onEditorUpdate,
@@ -62,67 +96,30 @@ export const TailwindAdvancedEditor: React.FC<TailwindAdvancedEditorProps> = ({
   const [openColor, setOpenColor] = useState(false);
   const [openLink, setOpenLink] = useState(false);
 
-  // Apply Codeblock Highlighting on the HTML from editor.getHTML()
-  const highlightCodeblocks = useCallback((htmlContent: string) => {
-    if (typeof window === "undefined") return htmlContent;
-    try {
-      const doc = new DOMParser().parseFromString(htmlContent, "text/html");
-      doc.querySelectorAll("pre code").forEach((el) => {
-        hljs.highlightElement(el as HTMLElement);
-      });
-      return new XMLSerializer().serializeToString(doc);
-    } catch {
-      return htmlContent;
-    }
-  }, []);
-
-  const debouncedUpdates = useDebouncedCallback(async (editor: EditorInstance) => {
-    const json = editor.getJSON();
-    const words = editor.storage.characterCount?.words?.() || 0;
-    const chars = editor.storage.characterCount?.characters?.() || 0;
-    const rawHtml = editor.getHTML();
-    const highlightedHtml = highlightCodeblocks(rawHtml);
-    const markdown = getAllContent(editor);
-    const jsonString = JSON.stringify(json, null, 2);
-
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("html-content", highlightedHtml);
-      window.localStorage.setItem("vats-content", JSON.stringify(json));
-      window.localStorage.setItem("markdown", markdown);
-    }
-
+  const publish = (editor: EditorInstance) => {
     onEditorUpdate?.({
-      editor,
-      json,
-      jsonString,
-      markdown,
-      html: highlightedHtml,
-      words,
-      chars,
+      jsonString: JSON.stringify(editor.getJSON(), null, 2),
+      markdown: getAllContent(editor),
+      html: highlightCodeBlocks(editor.getHTML()),
+      words: editor.storage.characterCount?.words?.() || 0,
+      chars: editor.storage.characterCount?.characters?.() || 0,
     });
+  };
 
-    onSaveStatusChange?.("Saved");
+  const save = useDebouncedCallback((editor: EditorInstance) => {
+    onSaveStatusChange?.(saveContent(editor.getJSON()) ? "Saved" : "Unsaved");
+    publish(editor);
   }, 400);
 
+  // Browser storage only exists after the page has loaded, so the server renders no document.
+  useEffect(() => setContent(loadContent()), []);
+
+  // Closing the tab must not lose what was typed since the last save.
   useEffect(() => {
-    if (initialContent) {
-      setContent(initialContent);
-    } else {
-      const saved =
-        typeof window !== "undefined"
-          ? window.localStorage.getItem("vats-content") || window.localStorage.getItem("novel-content")
-          : null;
-      if (saved) {
-        try {
-          setContent(JSON.parse(saved));
-        } catch {
-          setContent(defaultEditorContent);
-        }
-      } else {
-        setContent(defaultEditorContent);
-      }
-    }
-  }, [initialContent]);
+    const saveNow = () => save.flush();
+    window.addEventListener("pagehide", saveNow);
+    return () => window.removeEventListener("pagehide", saveNow);
+  }, [save]);
 
   if (!content) return null;
 
@@ -132,12 +129,10 @@ export const TailwindAdvancedEditor: React.FC<TailwindAdvancedEditorProps> = ({
         <EditorContent
           initialContent={content}
           extensions={extensions}
-          className="relative min-h-[500px] w-full rounded-xl border border-border/70 bg-card/80 backdrop-blur-md p-6 sm:p-10 shadow-sm transition-all focus-within:shadow-md"
+          editable={editable}
+          // No `backdrop-blur` here: it would offset the drag handle, which is placed relative to the window.
+          className="relative min-h-[500px] w-full rounded-xl border border-border/70 bg-card/80 p-6 sm:p-10 shadow-sm transition-all focus-within:shadow-md"
           editorProps={{
-            editable: () => editable,
-            handleDOMEvents: {
-              keydown: (_view, event) => handleCommandNavigation(event),
-            },
             handlePaste: (view, event) => handleImagePaste(view, event, uploadFn),
             handleDrop: (view, event, _slice, moved) => handleImageDrop(view, event, moved, uploadFn),
             attributes: {
@@ -147,8 +142,9 @@ export const TailwindAdvancedEditor: React.FC<TailwindAdvancedEditorProps> = ({
           }}
           onUpdate={({ editor }) => {
             onSaveStatusChange?.("Saving");
-            debouncedUpdates(editor);
+            save(editor);
           }}
+          onCreate={({ editor }) => publish(editor)}
           slotAfter={<ImageResizer />}
         >
           {/* Notion-style Slash Command Palette */}
@@ -161,6 +157,7 @@ export const TailwindAdvancedEditor: React.FC<TailwindAdvancedEditorProps> = ({
                 {suggestionItems.map((item) => (
                   <EditorCommandItem
                     value={item.title}
+                    keywords={item.searchTerms}
                     onCommand={(val) => item.command(val)}
                     className="flex w-full items-center space-x-2.5 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent aria-selected:bg-accent cursor-pointer transition-colors"
                     key={item.title}
@@ -180,7 +177,7 @@ export const TailwindAdvancedEditor: React.FC<TailwindAdvancedEditorProps> = ({
 
           {/* Floating Bubble Menu on selection */}
           {editable && (
-            <EditorBubble className="flex w-fit max-w-[90vw] overflow-hidden rounded-lg border border-border/80 bg-background/95 backdrop-blur-md shadow-2xl p-0.5 animate-in fade-in zoom-in-95 duration-100">
+            <EditorBubble className="flex w-fit max-w-[90vw] flex-wrap overflow-hidden rounded-lg border border-border/80 bg-background/95 backdrop-blur-md shadow-2xl p-0.5 animate-in fade-in zoom-in-95 duration-100">
               <NodeSelector open={openNode} onOpenChange={setOpenNode} />
               <Separator orientation="vertical" className="h-6 mx-0.5" />
               <LinkSelector open={openLink} onOpenChange={setOpenLink} />

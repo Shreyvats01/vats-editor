@@ -18,6 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/tailwind/ui/tooltip";
 import {
+  AlertTriangle,
   Check,
   Clock,
   Code,
@@ -29,12 +30,13 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
+import type { SaveStatus } from "@/components/tailwind/advanced-editor";
 import { calculateReadingTime, downloadFile } from "@/lib/utils";
 
 interface PlaygroundToolbarProps {
   wordsCount: number;
   charsCount: number;
-  saveStatus: "Saved" | "Saving" | "Unsaved";
+  saveStatus: SaveStatus;
   markdownContent: string;
   jsonContent: string;
   htmlContent: string;
@@ -99,6 +101,15 @@ export const PlaygroundToolbar: React.FC<PlaygroundToolbarProps> = ({
           <Badge variant="secondary" className="gap-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
             <Loader2 className="h-3 w-3 animate-spin text-amber-500" />
             <span>Saving...</span>
+          </Badge>
+        ) : saveStatus === "Unsaved" ? (
+          <Badge
+            variant="secondary"
+            title="This browser refused to store the document. Export it to keep your changes."
+            className="gap-1.5 py-0.5 text-[11px] font-medium text-red-700 dark:text-red-400"
+          >
+            <AlertTriangle className="h-3 w-3" />
+            <span>Not saved</span>
           </Badge>
         ) : isReadOnly ? (
           <Badge variant="secondary" className="gap-1.5 py-0.5 text-[11px] font-medium text-blue-600 dark:text-blue-400">
@@ -173,6 +184,7 @@ export const PlaygroundToolbar: React.FC<PlaygroundToolbarProps> = ({
               variant="ghost"
               size="sm"
               onClick={onResetContent}
+              aria-label="Reset"
               className="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground gap-1 rounded-md"
             >
               <RotateCcw className="h-3 w-3" />

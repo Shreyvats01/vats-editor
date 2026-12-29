@@ -10,7 +10,8 @@ import {
   NodeViewContent,
   type NodeViewProps,
   NodeViewWrapper,
-  defaultFormatCode,
+  canFormatCode,
+  formatCodeBlock,
 } from "@vats-editor/core";
 
 /**
@@ -42,7 +43,8 @@ export const TailwindCodeBlock: React.FC<NodeViewProps> = ({
   const theme = node.attrs.theme || null;
 
   const enableCopy = extension.options.enableCopy !== false;
-  const enableFormat = extension.options.enableFormat !== false;
+  const formatter = extension.options.formatCode;
+  const enableFormat = extension.options.enableFormat !== false && canFormatCode(formatter, language);
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -75,26 +77,10 @@ export const TailwindCodeBlock: React.FC<NodeViewProps> = ({
 
     if (!editor.isEditable || isFormatting) return;
 
-    const code = node.textContent;
-    if (!code || !code.trim()) return;
-
-    const formatter = extension.options.formatCode || defaultFormatCode;
-
     try {
       setIsFormatting(true);
-      const formatted = await formatter(code, language);
-
-      if (formatted !== code && typeof getPos === "function") {
-        const pos = getPos();
-        if (typeof pos === "number") {
-          const from = pos + 1;
-          const to = pos + node.nodeSize - 1;
-          editor.commands.insertContentAt({ from, to }, formatted);
-          toast.success("Code formatted");
-        }
-      } else {
-        toast.info("Code is already formatted");
-      }
+      if (await formatCodeBlock({ editor, node, getPos, formatter })) toast.success("Code formatted");
+      else toast.info("Nothing to format");
     } catch (err) {
       console.error("Code formatting failed:", err);
       toast.error("Failed to format code");
