@@ -66,6 +66,13 @@ test("says so when the browser refuses to save", async ({ editor, page }) => {
 test("exports HTML without a document wrapper", async ({ editor, page }) => {
   await editor.setContent("<p>hi</p>");
   await page.waitForTimeout(600);
+  // Not every browser lets a test read the clipboard, so this looks at what the page puts there.
+  const written = page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        navigator.clipboard.writeText = async (text) => resolve(text);
+      }),
+  );
   await editor.copyHtml();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<p>hi<\/p>/);
+  expect(await written).toMatch(/^<p>hi<\/p>/);
 });

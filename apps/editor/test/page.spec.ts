@@ -138,7 +138,8 @@ test("downloads the page under its title, and opens it again", async ({ editor, 
   await editor.button("More").click();
   await editor.item("Download Markdown").click();
   const file = await saving;
-  expect(file.suggestedFilename()).toBe("My notes- 1-2.md");
+  // Playwright's WebKit writes the spaces as underscores. Safari does not.
+  expect(file.suggestedFilename().replaceAll("_", " ")).toBe("My notes- 1-2.md");
   const path = await file.path();
   await editor.setContent("<p>something else</p>");
   const chooser = page.waitForEvent("filechooser");

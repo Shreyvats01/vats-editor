@@ -25,8 +25,8 @@ Version 2 has to bring its interface along, work in React first and on any websi
 Version 2 is tried on a page of its own, `apps/editor`, so the website keeps running version 1 and needs no Rust to build.
 
 ### How it is checked
-- The 44 browser tests that version 1 is held to also run against version 2.
-- 75 more tests cover the menus, links, images, saving and reading on a desktop, and 50 at the size of a phone.
+- The 44 browser tests that version 1 is held to also run against version 2, on a desktop and at the size of a phone.
+- 76 more tests cover the menus, links, images, saving and reading on a desktop, and 52 at the size of a phone.
 - `axe` checks the page and every menu, in light and dark colors, with no exceptions to its rules.
 - After every test, the page and the engine have to hold the same document.
 

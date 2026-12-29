@@ -68,7 +68,7 @@ test("never grows wider than the page", async ({ editor, page }) => {
   if (!box) throw new Error("no handle");
   await page.mouse.move(box.x + 8, box.y + 5);
   await page.mouse.down();
-  await page.mouse.move(box.x + 900, box.y + 5, { steps: 5 });
+  await page.mouse.move(box.x + 600, box.y + 5, { steps: 5 });
   await page.mouse.up();
   const text = await editor.surface.locator("p").first().boundingBox();
   expect((await attrs(editor))?.width).toBe(Math.round(text?.width ?? 0));

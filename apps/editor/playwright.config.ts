@@ -12,27 +12,23 @@ const browsers = {
   phone: devices["Pixel 7"],
   iphone: devices["iPhone 15"],
 };
-/** Only Chromium lets a test read the clipboard. */
+/** Only Chromium, which also stands in for phones with Android, lets a test read the clipboard. */
 const permissions = ["clipboard-read", "clipboard-write"];
 const isPhone = (name: string) => name === "phone" || name === "iphone";
 
 const projects = Object.entries(browsers)
   .filter(([name]) => !wanted || wanted.includes(name))
   .flatMap(([name, device]) => {
-    const use = { ...device, ...(name === "chromium" && { permissions }) };
+    const use = { ...device, ...((name === "chromium" || name === "phone") && { permissions }) };
     return [
       { name, use, testIgnore: isPhone(name) ? /desktop/ : /phone/ },
       // What version 1 got wrong has to work in version 2 as well.
-      ...(isPhone(name)
-        ? []
-        : [
-            {
-              name: `${name}-version-1-specs`,
-              testDir: "../web/e2e",
-              grepInvert: /@v1/,
-              use: { ...use, version },
-            },
-          ]),
+      {
+        name: `${name}-version-1-specs`,
+        testDir: "../web/e2e",
+        grepInvert: /@v1/,
+        use: { ...use, version },
+      },
     ];
   });
 
