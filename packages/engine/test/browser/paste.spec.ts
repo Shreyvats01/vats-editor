@@ -53,6 +53,20 @@ test("pasting into the middle of a list keeps the list", async ({ lab }) => {
   expect(await lab.outline()).toBe("- first\n- a\n- b\n- last");
 });
 
+test("a paste replaces selected blocks and nothing else", async ({ lab }) => {
+  await prepare(lab, [p("before"), p("selected"), p("after")]);
+  await lab.cursorIn("selected");
+  await lab.press("Escape");
+  await html(lab, "<h2>Title</h2><ul><li>item</li></ul>");
+  expect(await lab.outline()).toBe("before\n# Title\n- item\nafter");
+  await lab.press("ControlOrMeta+z");
+  expect(await lab.outline()).toBe("before\nselected\nafter");
+
+  await lab.press("ControlOrMeta+a");
+  await html(lab, "<ul><li>item</li></ul><p>end</p>");
+  expect(await lab.outline()).toBe("- item\nend");
+});
+
 test("a pasted picture or divider does not replace the text around it", async ({ lab }) => {
   await prepare(lab, [p("text")]);
   await lab.cursorIn("text");
