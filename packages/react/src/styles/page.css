@@ -113,6 +113,8 @@ li.vats-selected::after {
   background: var(--vats-yellow-back);
 }
 .vats-match-current {
+  /* Not under the bar at the top, or the tools of a phone at the bottom. */
+  scroll-margin-block: 130px;
   background: light-dark(#ffc845, #755806);
 }
 .vats-editor .ProseMirror-dropcursor {

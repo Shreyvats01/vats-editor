@@ -2,7 +2,7 @@ import { alone, documentSchema } from "@vats-editor/engine";
 import { Check, Copy, Pencil, Unlink } from "lucide-react";
 import { TextSelection } from "prosemirror-state";
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useEditorState, useVats } from "../context";
+import { useDocumentChange, useEditorState, useVats } from "../context";
 import { holdSelection } from "../plugins/held-selection";
 import { type LinkRange, linkAt, toHref } from "../plugins/links";
 import { selectionAnchor } from "../selection";
@@ -121,7 +121,6 @@ export const LinkCard = () => {
   const inside = useEditorState(({ selection }) =>
     selection.empty && view.hasFocus() ? linkAt(selection.$from) : null,
   );
-  const doc = useEditorState((state) => state.doc);
   const [dismissed, setDismissed] = useState<number | null>(null);
   const card = useRef<HTMLDivElement>(null);
 
@@ -148,7 +147,7 @@ export const LinkCard = () => {
       root.removeEventListener("pointerover", over);
     };
   }, [view, root]);
-  useEffect(() => setHovered(null), [doc]);
+  useDocumentChange(() => setHovered(null));
 
   const shown = hovered ?? (inside && inside.from !== dismissed ? inside : null);
   const [from, to, href] = [shown?.from, shown?.to, shown?.href ?? ""];

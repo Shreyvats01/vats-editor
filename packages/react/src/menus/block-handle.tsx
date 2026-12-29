@@ -1,9 +1,10 @@
 import { BlockSelection, alone } from "@vats-editor/engine";
 import { GripVertical, Plus } from "lucide-react";
+import type { Node as DocumentNode } from "prosemirror-model";
 import { TextSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
-import { useEditorState, useVats } from "../context";
+import { useDocumentChange, useEditorState, useVats } from "../context";
 import { openSlash } from "../plugins/slash";
 import { selectBlockAt } from "../selection";
 import { ToolButton } from "../ui/button";
@@ -11,6 +12,8 @@ import { ToolButton } from "../ui/button";
 interface Place {
   pos: number;
   element: HTMLElement;
+  /** The document that the position belongs to. */
+  doc: DocumentNode;
 }
 
 /** The innermost block at this height. The right edge of the page belongs to every block in it. */
@@ -35,7 +38,7 @@ const blockAt = (view: EditorView, y: number): Place | null => {
     }
     if (pos < 0 && $inside.nodeAfter?.attrs.id === id) pos = inside;
     if (pos < 0 && $inside.nodeBefore?.attrs.id === id) pos = inside - ($inside.nodeBefore?.nodeSize ?? 0);
-    if (pos >= 0) return { pos, element };
+    if (pos >= 0) return { pos, element, doc: view.state.doc };
   }
   return null;
 };
@@ -68,7 +71,6 @@ export const BlockHandle = () => {
   const handle = useRef<HTMLDivElement>(null);
   const grip = useRef<HTMLButtonElement>(null);
   const isOpen = useEditorState((_, { overlay }) => overlay?.kind === "block");
-  const doc = useEditorState((state) => state.doc);
   const busy = useRef(false);
   busy.current = isOpen || Boolean(line);
 
@@ -80,7 +82,7 @@ export const BlockHandle = () => {
       frame = requestAnimationFrame(() => {
         if (handle.current?.contains(event.target as Node)) return;
         const found = view.isDestroyed ? null : blockAt(view, event.clientY);
-        setPlace((last) => (last && found && last.element === found.element && last.pos === found.pos ? last : found));
+        setPlace((last) => (last?.element === found?.element && last?.doc === found?.doc ? last : found));
       });
     };
     const leave = () => {
@@ -97,11 +99,11 @@ export const BlockHandle = () => {
   }, [view, root]);
 
   // Typing moves the text away from under the controls. They come back with the next move of the mouse.
-  useEffect(() => {
+  useDocumentChange(() => {
     if (!busy.current) setPlace(null);
-  }, [doc]);
-
-  if (!place || !place.element.isConnected) return line && <DropLine {...line} />;
+  });
+  const isStale = !busy.current && place?.doc !== view.state.doc;
+  if (!place || isStale || !place.element.isConnected) return line && <DropLine {...line} />;
 
   const origin = (handle.current?.offsetParent ?? root.querySelector(".vats-page") ?? root).getBoundingClientRect();
   const isItem = place.element.matches("li");

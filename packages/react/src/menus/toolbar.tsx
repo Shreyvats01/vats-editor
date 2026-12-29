@@ -186,7 +186,8 @@ export const Toolbar = ({ choices }: { choices: BlockChoice[] }) => {
   const isWanted = useEditorState(
     (state, { overlay }) => hasSelectedText(state) && (!overlay || overlay.kind === "find"),
   );
-  const state = useEditorState((state) => state);
+  // Moves the toolbar along with every change, but only while there is one.
+  const state = useEditorState((state) => (isWanted ? state : null));
   const [selecting, setSelecting] = useState(false);
   const [focused, setFocused] = useState(false);
 

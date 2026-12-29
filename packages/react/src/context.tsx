@@ -1,6 +1,6 @@
 import type { Editor } from "@vats-editor/engine";
 import type { EditorState } from "prosemirror-state";
-import { type ReactNode, createContext, useCallback, useContext, useRef, useSyncExternalStore } from "react";
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import type { LinkRange } from "./plugins/links";
 import type { Uploads } from "./plugins/uploads";
 import type { Anchor } from "./ui/popup";
@@ -84,6 +84,21 @@ export const useEditorState = <Value,>(read: (state: EditorState, context: Edito
     return last.current.value;
   }, [context]);
   return useSyncExternalStore(context.subscribe, snapshot, snapshot);
+};
+
+/** Runs after every change of the document, without drawing anything again. Typing in a long page has to stay cheap. */
+export const useDocumentChange = (run: () => void) => {
+  const context = useVats();
+  const latest = useRef(run);
+  latest.current = run;
+  useEffect(() => {
+    let { doc } = context.view.state;
+    return context.subscribe(() => {
+      if (context.view.state.doc === doc) return;
+      doc = context.view.state.doc;
+      latest.current();
+    });
+  }, [context]);
 };
 
 export const useOverlay = () => useEditorState((_, { overlay }) => overlay);

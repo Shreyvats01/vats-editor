@@ -129,8 +129,8 @@ export const VatsEditor = (props: VatsEditorProps) => {
       },
       props: {
         editable: () => latest.current.editable ?? true,
-        attributes: () => ({
-          class: "vats-content",
+        attributes: ({ doc }) => ({
+          class: doc.childCount > 100 ? "vats-content vats-long" : "vats-content",
           role: "textbox",
           "aria-multiline": "true",
           "aria-label": label,
