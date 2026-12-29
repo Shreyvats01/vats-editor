@@ -21,8 +21,12 @@ export const checks: Check[] = [
   },
   {
     title: "New lines and deleting",
-    steps: ["Press Enter twice and type a word.", "Hold Backspace until the cursor is back on the line above."],
-    expected: "Lines join again and the keyboard stays open.",
+    page: "empty",
+    steps: [
+      "Type five one-letter lines as fast as you can: a, Enter, b, Enter, and so on.",
+      "Hold Backspace until the cursor is back on the first line.",
+    ],
+    expected: "Every letter lands on its own line. Then the lines join again and the keyboard stays open.",
   },
   {
     title: "Bold on a selection",

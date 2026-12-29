@@ -118,6 +118,8 @@ test("handles emoji and other scripts", async ({ lab, page, browserName }) => {
   await lab.open();
   await page.keyboard.insertText("日本語 😀👩‍👩‍👧‍👦 नमस्ते שלום");
   await lab.press("Enter");
+  // A simulated iPhone takes 200 ms to handle Enter. See speed.spec.ts.
+  await page.waitForTimeout(250);
   await page.keyboard.insertText("🇮🇳");
   await lab.press("Backspace");
   const [first, second] = await lab.blocks();

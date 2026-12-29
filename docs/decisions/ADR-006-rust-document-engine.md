@@ -63,6 +63,7 @@ Neither JavaScript figure includes React. Version 1 was measured in its full dem
 - Positive impact: One tested engine for browser and server. Editors accept typing before the engine has loaded.
 - Negative impact & trade-offs: Contributors to the engine need Rust. Users of the package do not. Two copies of the document exist while editing.
 - Follow-up work:
+  - A simulated iPhone puts keys on the old line when they follow Enter within 200 ms. Plain ProseMirror does the same, so this needs a check on a real iPhone.
   - Edits that plugins append to an undo have to join that undo in the history.
   - Work per edit grows with the length of the document. Sharing unchanged blocks between versions would remove that.
   - The licences of all bundled crates have to ship with the first release. The `prosemirror` crate is under the MIT License.

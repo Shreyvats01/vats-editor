@@ -26,7 +26,6 @@ const typeQuickly = async (lab: Lab, pause: number) => {
   await lab.press("Backspace");
   await wait();
   await lab.page.keyboard.insertText("second");
-  // iPhones may handle Enter up to 200 ms later.
   await lab.page.waitForTimeout(400);
   return lab.page.evaluate(() => {
     const view = "plain" in window ? (window.plain as typeof window.lab.linked.view) : window.lab.linked.view;
@@ -34,13 +33,17 @@ const typeQuickly = async (lab: Lab, pause: number) => {
   });
 };
 
-for (const pause of [0, 40, 120, 250]) {
-  test(`loses no line when keys are ${pause} ms apart`, async ({ lab }) => {
+const intended = 'doc(paragraph("first"), paragraph("second"))';
+
+for (const pause of [0, 40, 300]) {
+  test(`types like plain ProseMirror when keys are ${pause} ms apart`, async ({ lab, isMobile, browserName }) => {
     await lab.open();
     const withEngine = await typeQuickly(lab, pause);
     await usePlainProseMirror(lab);
-    const plain = await typeQuickly(lab, pause);
-    console.log(`${test.info().project.name}, ${pause} ms: engine ${withEngine} | plain ${plain}`);
-    if (pause) expect(withEngine).toBe('doc(paragraph("first"), paragraph("second"))');
+    expect(withEngine).toBe(await typeQuickly(lab, pause));
+    // ProseMirror leaves Enter to the keyboard of an iPhone and only steps in after 200 ms. A simulated
+    // iPhone has no such keyboard, so faster keys land on the old line. The lab page checks a real one.
+    const simulatedIPhone = isMobile && browserName === "webkit";
+    if (!simulatedIPhone || pause > 200) expect(withEngine).toBe(intended);
   });
 }
