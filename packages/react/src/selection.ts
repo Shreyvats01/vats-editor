@@ -58,7 +58,7 @@ export const blockKinds = (state: EditorState) => {
   const { from, to } = state.selection;
   state.doc.nodesBetween(from, to, (node, pos, parent, index) => {
     // The end of a selection can touch the next line without holding any of it.
-    if (to === pos && to > from) return false;
+    if (to > from && (to === pos || (node.isTextblock && from < pos && to === pos + 1))) return false;
     if (!node.isTextblock) {
       if (node.isAtom) kinds.add(node.type.name);
       return true;

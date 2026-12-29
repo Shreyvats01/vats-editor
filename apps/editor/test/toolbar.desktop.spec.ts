@@ -125,3 +125,12 @@ test("selected words become an equation", async ({ editor }) => {
   await editor.button("Equation").click();
   expect(await editor.nodes("math")).toMatchObject([{ attrs: { latex: "x^2" } }]);
 });
+
+test("a line that the selection only touches stays as it is", async ({ editor, page }) => {
+  await editor.setContent("<p>one</p><ul><li>two</li></ul>");
+  await editor.caret("start");
+  await page.keyboard.press("Shift+ArrowDown");
+  await editor.toolbar.getByRole("button", { name: "Text", exact: true }).click();
+  await editor.item("Heading 2").click();
+  expect(await editor.blocks()).toEqual(["heading: one", "bulletList: two"]);
+});

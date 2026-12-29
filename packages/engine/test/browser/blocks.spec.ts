@@ -162,6 +162,13 @@ test("Escape selects blocks, and the keyboard works on all of them", async ({ la
   expect(await lab.outline()).toBe("two\nthree!\none\nfour");
 });
 
+test("Escape after Shift and the down arrow selects one line", async ({ lab, page }) => {
+  await lab.open([p("one"), p("two"), p("three")]);
+  await lab.select(1, 6);
+  await lab.press("Escape");
+  await expect(page.locator(".vats-selected")).toHaveText(["one"]);
+});
+
 test("the keyboard of a phone works on selected blocks", async ({ lab, page }) => {
   await lab.open([p("one"), p("two"), p("three")]);
   const send = (inputType: string) =>

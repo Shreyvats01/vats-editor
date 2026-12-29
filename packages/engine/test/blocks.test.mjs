@@ -77,6 +77,20 @@ const lineAt = (doc, pos) => {
   return $pos.parent.isTextblock ? lineOf($pos.parent) : null;
 };
 
+/** Whether a selection ends at the very start of a line, and so only touches it. */
+const onlyTouches = (doc, from, to) => {
+  const $to = doc.resolve(to);
+  return from < to && $to.parent.isTextblock && $to.parentOffset === 0;
+};
+const lineBefore = (doc, to) => {
+  let line = null;
+  doc.nodesBetween(0, to, (node, pos) => {
+    if (node.isTextblock && pos + node.nodeSize < to) line = lineOf(node);
+    return !node.isTextblock;
+  });
+  return line;
+};
+
 const TARGETS = [
   ["paragraph", {}],
   ["heading", { level: 2 }],
@@ -160,6 +174,11 @@ test("block commands never lose text, and undo takes them back exactly", () => {
           ]
         : []) {
         const line = lineAt(doc, was);
+        // Whether such a line is left out or taken along depends on the blocks around it.
+        if (onlyTouches(doc, was === head ? anchor : head, was) && lineAt(next, is) !== line) {
+          assert.ok([lineBefore(doc, was), null].includes(lineAt(next, is)), `ends with the line before, ${where}`);
+          continue;
+        }
         if (line) assert.equal(lineAt(next, is), line, `the cursor stays in its line, ${where}`);
       }
 
