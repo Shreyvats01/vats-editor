@@ -7,7 +7,7 @@
   "scripts": {
     "build:page": "node scripts/build.mjs",
     "serve": "node scripts/build.mjs --serve",
-    "check": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test:browser": "playwright test",
     "size": "node scripts/size.mjs",
     "speed": "node scripts/speed.mjs",

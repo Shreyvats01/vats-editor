@@ -12,7 +12,7 @@
   "scripts": {
     "build:wasm": "node scripts/build-wasm.mjs",
     "build:lab": "node scripts/build-lab.mjs",
-    "check": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test:compare": "node --test test/*.test.mjs",
     "test:browser": "playwright test",
     "size": "node scripts/size.mjs",

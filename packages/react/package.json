@@ -10,7 +10,7 @@
     "./styles.css": "./src/styles/index.css"
   },
   "scripts": {
-    "check": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "lint": "biome lint ./src"
   },
   "peerDependencies": {
