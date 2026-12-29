@@ -25,6 +25,7 @@ jobs:
   build:
     name: 🏗️ Rust Checks & WebAssembly
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: ⬇️ Checkout Repository
         uses: actions/checkout@v4
@@ -92,6 +93,7 @@ jobs:
     name: 🌐 ${{ matrix.browser }}
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
