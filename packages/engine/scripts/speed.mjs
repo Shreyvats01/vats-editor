@@ -48,15 +48,16 @@ const measure = async (browser, blocks, slowdown, place) => {
   await page.waitForTimeout(500);
   const { work, keydowns } = await page.evaluate(() => ({ work: window.lab.keys, keydowns: window.keydowns }));
   await page.close();
-  const sorted = [...work].sort((a, b) => a - b);
-  // The browser only reports keys that took 16 ms or longer until the next frame.
-  const slow = keydowns.filter((duration) => duration > 16).length;
-  const name = `${blocks} blocks, ${slowdown}x slower CPU, cursor at the ${place}`;
+  const ascending = (values) => [...values].sort((a, b) => a - b);
+  const describe = (values, unit = (value) => `${value.toFixed(1)} ms`) =>
+    `typical ${unit(at(values, 0.5))}, 95% within ${unit(at(values, 0.95))}, worst ${unit(values.at(-1))}`;
+  const sorted = ascending(work);
+  // The browser only reports keys that took 16 ms or longer, so the rest count as 0.
+  const painted = ascending([...keydowns, ...Array(Math.max(0, text.length - keydowns.length)).fill(0)]);
+  console.log(`${blocks} blocks, ${slowdown}x slower CPU, cursor at the ${place}`);
+  console.log(`  work per key:   ${describe(sorted)}`);
+  console.log(`  until painted:  ${describe(painted, (value) => (value < 16 ? "under 16 ms" : `${value} ms`))}`);
   const work95 = at(sorted, 0.95);
-  console.log(
-    `${name}: typical ${at(sorted, 0.5).toFixed(1)} ms, 95% under ${work95.toFixed(1)} ms, worst ${sorted.at(-1).toFixed(1)} ms. ` +
-      `Until painted: ${slow} of ${text.length} keys over 16 ms, worst ${Math.max(0, ...keydowns)} ms`,
-  );
   return work95;
 };
 

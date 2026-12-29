@@ -43,7 +43,7 @@ export const checks: Check[] = [
   {
     title: "Undo and redo",
     steps: ["Type a few words and pause.", "Tap Undo until your words are gone, then tap Redo."],
-    expected: "Each tap takes back or returns a bit of typing, never a single letter at a time.",
+    expected: "Each tap takes back what you typed between two pauses, and Redo returns it.",
   },
   {
     title: "Emoji and other languages",
