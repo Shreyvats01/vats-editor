@@ -516,20 +516,33 @@
   border: 0;
   border-top: 1px solid var(--vats-line);
   background: var(--vats-raised);
-  overflow-x: auto;
-  scrollbar-width: none;
+}
+.vats-dock > * {
+  display: flex;
+  flex: 0 1 48px;
+  min-width: 0;
 }
 .vats-dock .vats-tool {
-  min-width: 42px;
-  height: 42px;
+  flex-grow: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
 }
 .vats-dock .vats-tool svg {
   width: 20px;
   height: 20px;
 }
 .vats-dock .vats-turn svg {
-  width: 15px;
-  height: 15px;
+  color: inherit;
+}
+/* Only for screen readers */
+.vats-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 @media (hover: none) and (pointer: coarse) {
   .vats-item {

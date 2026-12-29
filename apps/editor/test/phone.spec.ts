@@ -13,12 +13,22 @@ test("the tools sit at the bottom while somebody writes", async ({ editor, page 
   const { height } = page.viewportSize() ?? { height: 0 };
   const dock = await box(editor.toolbar);
   expect(Math.abs(dock.y + dock.height - height)).toBeLessThan(2);
-  // Large enough for a thumb.
-  for (const name of ["Insert a block", "Bold", "Undo"]) {
-    const { width, height } = await box(editor.button(name));
-    expect(Math.min(width, height), name).toBeGreaterThanOrEqual(40);
-  }
-  await editor.pageTitle.blur();
+});
+
+test("every tool fits on the narrowest phones, and is large enough for a thumb", async ({ editor, page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await editor.setContent("<p>some words</p>");
+  const check = async (names: string[]) => {
+    for (const name of names) {
+      await expect(editor.button(name), name).toBeInViewport({ ratio: 1 });
+      const { width, height } = await box(editor.button(name));
+      expect(Math.min(width, height), name).toBeGreaterThanOrEqual(40);
+    }
+    await expect(editor.toolbar.getByRole("button")).toHaveCount(names.length);
+  };
+  await check(["Insert a block", "This block", "Text", "Bold", "Italic", "Link", "Undo", "Redo"]);
+  await editor.select("some words", "words");
+  await check(["Text", "Bold", "Italic", "Underline", "Strikethrough", "Code", "Link", "Text color"]);
 });
 
 test("the tools leave with the keyboard", async ({ editor, page }) => {
@@ -59,6 +69,20 @@ test("the block menu opens from the tools and stays on the screen", async ({ edi
   await expect(editor.surface).toBeFocused();
   await editor.item("Duplicate").tap();
   expect(await editor.blocks()).toEqual(["paragraph: one", "paragraph: two", "paragraph: two"]);
+});
+
+test("a tap on a selected block puts the cursor in it", async ({ editor, page }) => {
+  await editor.setContent("<p>one</p><p>two</p>");
+  const first = editor.surface.locator("p").first();
+  await first.tap();
+  await editor.button("This block").tap();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".vats-selected")).toHaveCount(1);
+  await first.tap();
+  await expect(page.locator(".vats-selected")).toHaveCount(0);
+  await expect(editor.button("Insert a block")).toBeVisible();
+  await page.keyboard.type("!");
+  expect((await editor.blocks()).join()).toMatch(/^paragraph: (one!|on!e|o!ne|!one),paragraph: two$/);
 });
 
 test("turns a block into another one", async ({ editor, page }) => {

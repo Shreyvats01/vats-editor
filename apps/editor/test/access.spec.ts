@@ -48,6 +48,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await audit(editor, "slash menu");
       await page.keyboard.press("Escape");
       await page.keyboard.press("Backspace");
+      // On Android, ProseMirror ignores the selection for 50 ms after this key.
+      await page.waitForTimeout(100);
 
       await editor.select("some words here", "words");
       await expect(editor.toolbar).toBeVisible();

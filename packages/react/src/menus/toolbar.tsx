@@ -1,6 +1,7 @@
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import { alone, documentSchema, selectBlocks } from "@vats-editor/engine";
 import {
+  Blocks,
   Bold,
   ChevronDown,
   Code,
@@ -85,10 +86,11 @@ const DropDown = ({
   );
 };
 
-const TurnInto = ({ choices }: { choices: BlockChoice[] }) => {
+const TurnInto = ({ choices, compact = false }: { choices: BlockChoice[]; compact?: boolean }) => {
   const context = useVats();
   const kinds = useEditorState(blockKinds);
   const current = choices.find(({ kind }) => kind && kinds.length === 1 && kinds[0] === kind);
+  const { title, icon: Icon } = current ?? { title: "Multiple", icon: Blocks };
   return (
     <DropDown
       button={(open, toggle) => (
@@ -101,8 +103,9 @@ const TurnInto = ({ choices }: { choices: BlockChoice[] }) => {
           onMouseDown={(event) => event.preventDefault()}
           onClick={toggle}
         >
-          {current?.title ?? "Multiple"}
-          <ChevronDown aria-hidden />
+          {compact && <Icon aria-hidden />}
+          <span className={compact ? "vats-hidden" : undefined}>{title}</span>
+          {!compact && <ChevronDown aria-hidden />}
         </button>
       )}
     >
@@ -134,12 +137,12 @@ const Colors = () => {
   );
 };
 
-const TextTools = () => {
+const TextTools = ({ only }: { only?: string[] }) => {
   const context = useVats();
   const active = useEditorState(activeMarks);
   return (
     <>
-      {MARKS.map(({ name, label, keys, icon: Icon }) => (
+      {MARKS.filter(({ name }) => !only || only.includes(name)).map(({ name, label, keys, icon: Icon }) => (
         <ToolButton
           key={name}
           label={label}
@@ -268,13 +271,17 @@ export const focusToolbar = (root: HTMLElement) => {
   return Boolean(button);
 };
 
-/** The tools of a phone or tablet. They stay right above the keyboard, where a thumb reaches them. */
+/**
+ * The tools of a phone or tablet. They stay right above the keyboard, where a thumb reaches them, and are few
+ * enough to all fit on the screen: those for words while some are selected, and those for the block otherwise.
+ */
 export const Dock = ({ choices }: { choices: BlockChoice[] }) => {
   const context = useVats();
   const { view, editor } = context;
   const ref = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const [shown, setShown] = useState(false);
+  const onWords = useEditorState(hasSelectedText);
 
   useEffect(() => {
     const focus = () => setShown(Boolean(document.activeElement && context.root.contains(document.activeElement)));
@@ -317,29 +324,38 @@ export const Dock = ({ choices }: { choices: BlockChoice[] }) => {
       className="vats-dock"
       onKeyDown={(event) => moveFocus(event, { across: true })}
     >
-      <ToolButton label="Insert a block" onClick={() => openSlash(view)}>
-        <Plus aria-hidden />
-      </ToolButton>
-      <ToolButton
-        ref={more}
-        label="This block"
-        aria-haspopup="menu"
-        onClick={() => {
-          selectBlocks(view.state, view.dispatch);
-          if (more.current) context.open({ kind: "block", anchor: more.current });
-        }}
-      >
-        <GripVertical aria-hidden />
-      </ToolButton>
-      <TurnInto choices={choices} />
-      <TextTools />
-      <Colors />
-      <ToolButton label="Undo" onClick={() => editor.undo()}>
-        <Undo2 aria-hidden />
-      </ToolButton>
-      <ToolButton label="Redo" onClick={() => editor.redo()}>
-        <Redo2 aria-hidden />
-      </ToolButton>
+      {onWords ? (
+        <>
+          <TurnInto choices={choices} compact />
+          <TextTools />
+          <Colors />
+        </>
+      ) : (
+        <>
+          <ToolButton label="Insert a block" onClick={() => openSlash(view)}>
+            <Plus aria-hidden />
+          </ToolButton>
+          <ToolButton
+            ref={more}
+            label="This block"
+            aria-haspopup="menu"
+            onClick={() => {
+              selectBlocks(view.state, view.dispatch);
+              if (more.current) context.open({ kind: "block", anchor: more.current });
+            }}
+          >
+            <GripVertical aria-hidden />
+          </ToolButton>
+          <TurnInto choices={choices} compact />
+          <TextTools only={["bold", "italic"]} />
+          <ToolButton label="Undo" onClick={() => editor.undo()}>
+            <Undo2 aria-hidden />
+          </ToolButton>
+          <ToolButton label="Redo" onClick={() => editor.redo()}>
+            <Redo2 aria-hidden />
+          </ToolButton>
+        </>
+      )}
     </div>
   );
 };

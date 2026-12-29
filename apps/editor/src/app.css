@@ -44,6 +44,7 @@ button {
 .brand {
   font-weight: 650;
   color: var(--ink);
+  white-space: nowrap;
 }
 .bar button,
 .inspector header button {
@@ -201,7 +202,7 @@ main {
     padding-top: 12px;
   }
   .word span,
-  .wide {
+  .status:has([data-state="failed"]) .wide {
     display: none;
   }
   /* A page that is not saved matters more than a name. */
@@ -213,6 +214,14 @@ main {
     min-width: 42px;
     height: 42px;
     justify-content: center;
+  }
+}
+@media (max-width: 480px) {
+  .brand {
+    display: none;
+  }
+  .status {
+    margin-left: 0;
   }
 }
 @media print {
