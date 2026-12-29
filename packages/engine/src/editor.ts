@@ -15,7 +15,7 @@ import {
 import { withColorNames } from "./colors";
 import { type Converter, type Format, loadConverter } from "./convert";
 import { type DocumentSchema, documentSchema } from "./document-schema";
-import { type BlockCommand, LinkedEditor, type LinkedEditorOptions } from "./linked-editor";
+import { type BlockCommand, LinkedEditor, type LinkedEditorOptions, alone } from "./linked-editor";
 import { insert, pasting } from "./paste";
 import { Search, searchHighlights } from "./search";
 import { typingKeys, typingRules } from "./typing";
@@ -115,13 +115,17 @@ export class Editor {
   /** The checkbox of a task. */
   #tick(view: EditorView, event: Event) {
     const box = event.target;
-    if (!(box instanceof HTMLInputElement) || box.type !== "checkbox" || !view.editable) return false;
-    event.preventDefault();
+    if (!(box instanceof HTMLInputElement) || box.type !== "checkbox") return false;
+    if (!view.editable) {
+      event.preventDefault();
+      return true;
+    }
+    // The browser ticks the box as well. Preventing that would put the old tick back after this.
     const $inside = view.state.doc.resolve(view.posAtDOM(box, 0));
     for (let depth = $inside.depth; depth > 0; depth--) {
       if ($inside.node(depth).type !== nodes.taskItem) continue;
       const { checked } = $inside.node(depth).attrs;
-      view.dispatch(view.state.tr.setNodeAttribute($inside.before(depth), "checked", !checked));
+      view.dispatch(alone(view.state.tr.setNodeAttribute($inside.before(depth), "checked", !checked)));
       return true;
     }
     return false;
@@ -194,7 +198,7 @@ export class Editor {
   async import(text: string, format: Format) {
     const doc = (await this.#convert()).read(text, format);
     const { state } = this.view;
-    this.view.dispatch(state.tr.replaceWith(0, state.doc.content.size, withBlockIds(doc).content));
+    this.view.dispatch(alone(state.tr.replaceWith(0, state.doc.content.size, withBlockIds(doc).content)));
   }
   /** Puts something in place of the selection, the same way as when it is pasted. */
   async insert(text: string, format: Format) {

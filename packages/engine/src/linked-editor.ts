@@ -108,7 +108,14 @@ export class LinkedEditor {
     const steps = transactions.filter((tr) => !tr.getMeta(FROM_ENGINE)).flatMap((tr) => tr.steps);
     if (steps.length) {
       const { anchor, head } = selection;
-      this.#report({ steps: encode(steps), anchor, head, time: this.#timeOf(tr), joins, alone: Boolean(tr.getMeta(ALONE)) });
+      this.#report({
+        steps: encode(steps),
+        anchor,
+        head,
+        time: this.#timeOf(tr),
+        joins,
+        alone: Boolean(tr.getMeta(ALONE)),
+      });
     }
     this.#options.onChange?.(state);
   }
