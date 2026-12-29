@@ -100,3 +100,16 @@ vats-editor/
   - *Typing in Rust as well*: Rejected because every browser and keyboard quirk would have to be solved again.
   - *C or C++*: Rejected for lack of a ProseMirror implementation, manual bindings and memory errors when opening untrusted files.
 - **Consequences**: The same tested engine can run on a server. Two copies of the document exist while editing, and contributors to the engine need Rust.
+
+---
+
+### ADR-007: Convert Markdown and HTML in Rust
+
+- **Status**: Accepted
+- **Context**: Documents go to Markdown and HTML and back, in the browser and on a server. Word, Google Docs and Notion each write their own kind of HTML, and input from strangers must not run scripts, crash the converter or keep it busy.
+- **Decision**: A separate Rust crate reads HTML with `html5ever` and Markdown with `pulldown-cmark`, and only builds blocks it knows. The Markdown writer reads each line back to check it. The page loads the converter when the editor is first used.
+- **Alternatives Considered**:
+  - *`comrak`*: Rejected for its size.
+  - *`ammonia`*: Rejected because building only known blocks is stricter and saves a second pass.
+  - *The parser of ProseMirror*: Kept as the fallback for pasting. It needs a page, so a server cannot use it.
+- **Consequences**: The same result in browser and server. Each new block needs a reader and a writer in Rust.

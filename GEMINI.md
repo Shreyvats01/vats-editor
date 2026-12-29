@@ -18,7 +18,7 @@ vats-editor/
 │   │   └── src/utils/        # Atoms, store, URL & Markdown helpers
 │   ├── engine/        # Link between the page and the Rust engine, private ('@vats-editor/engine')
 │   └── tsconfig/      # Shared TypeScript configuration
-├── crates/            # Rust document engine and its WebAssembly bindings
+├── crates/            # Rust document engine, Markdown and HTML converter, and their WebAssembly bindings
 ├── apps/
 │   └── web/           # Next.js 15 App Router demo ('vats-next-app')
 ├── docs/              # In-repo developer guides and API references

@@ -56,6 +56,9 @@ This is above the 16 ms budget, which was set for a desktop computer. A simulate
 - The browser needs about 39 ms for a plain editable page of that length, without any editor.
 - Skipping off-screen blocks with `content-visibility` saved 10 to 15%. Skipping them in sections of 50 brought the plain page from 39 ms to 15 ms, but the ProseMirror view expects all blocks in one parent element.
 
+### After Phase 2
+With ids, block commands, search and pasting added, 95% of keys at 1,000 blocks still show within 16 ms on a desktop, and the worst took 24 ms. The simulated phone still takes 48 ms. JavaScript grew to 77 KB and the engine to 157 KB. The converter of [ADR-007](ADR-007-markdown-and-html-conversion.md) loads separately.
+
 ## Alternatives Considered
 
 ### Alternative 1: Keep the document in JavaScript and use Rust for conversion only
@@ -78,5 +81,4 @@ This is above the 16 ms budget, which was set for a desktop computer. A simulate
 - Negative impact & trade-offs: Contributors to the engine need Rust. Users of the package do not. Two copies of the document exist while editing.
 - Follow-up work:
   - Very long pages stay above the budget on slow phones. Phase 3 decides whether to skip off-screen blocks, once the page has its final design.
-  - Edits that plugins append to an undo have to join that undo in the history.
   - The licences of all bundled crates have to ship with the first release. The `prosemirror` crate is under the MIT License.
