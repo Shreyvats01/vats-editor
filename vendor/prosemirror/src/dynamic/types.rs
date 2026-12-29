@@ -889,6 +889,11 @@ impl DynamicNode {
     fn from_data(data: NodeData) -> Self {
         DynamicNode(Arc::new(data))
     }
+
+    /// Whether both are copies of the very same node, and not two nodes that look alike.
+    pub fn is_same(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
 }
 
 impl Deref for DynamicNode {

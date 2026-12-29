@@ -42,6 +42,10 @@ impl Engine {
         self.0.apply(steps, Selection { anchor, head }, time).map_err(to_js)
     }
 
+    pub fn amend(&mut self, steps: &str) -> Result<(), JsError> {
+        self.0.amend(steps).map_err(to_js)
+    }
+
     #[wasm_bindgen(js_name = toggleMark)]
     pub fn toggle_mark(
         &mut self,
@@ -65,6 +69,46 @@ impl Engine {
     ) -> Result<Option<String>, JsError> {
         let attrs = serde_json::from_str(attrs).map_err(|error| to_js(error.into()))?;
         let change = self.0.set_block_type(Selection { anchor, head }, name, attrs, time);
+        change_json(change.map_err(to_js)?)
+    }
+
+    /// `command` is `moveUp`, `moveDown`, `duplicate`, `delete`, `nest` or `unnest`.
+    #[wasm_bindgen(js_name = editBlocks)]
+    pub fn edit_blocks(
+        &mut self,
+        anchor: usize,
+        head: usize,
+        command: &str,
+        time: f64,
+    ) -> Result<Option<String>, JsError> {
+        let command = serde_json::from_value(command.into()).map_err(|error| to_js(error.into()))?;
+        let change = self.0.edit_blocks(Selection { anchor, head }, command, time);
+        change_json(change.map_err(to_js)?)
+    }
+
+    #[wasm_bindgen(js_name = moveBlocks)]
+    pub fn move_blocks(
+        &mut self,
+        anchor: usize,
+        head: usize,
+        target: usize,
+        time: f64,
+    ) -> Result<Option<String>, JsError> {
+        let change = self.0.move_blocks(Selection { anchor, head }, target, time);
+        change_json(change.map_err(to_js)?)
+    }
+
+    #[wasm_bindgen(js_name = turnInto)]
+    pub fn turn_into(
+        &mut self,
+        anchor: usize,
+        head: usize,
+        name: &str,
+        attrs: &str,
+        time: f64,
+    ) -> Result<Option<String>, JsError> {
+        let attrs = serde_json::from_str(attrs).map_err(|error| to_js(error.into()))?;
+        let change = self.0.turn_into(Selection { anchor, head }, name, &attrs, time);
         change_json(change.map_err(to_js)?)
     }
 

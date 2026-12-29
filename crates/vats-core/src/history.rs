@@ -1,12 +1,12 @@
 //! Undo history with the grouping rules of `prosemirror-history`: quick edits next to each other are
-//! taken back together.
+//! taken back together. Commands are not part of the typing around them.
 
 use prosemirror::dynamic::DynamicNode;
 use prosemirror::dynamic::types::Dyn;
 use prosemirror::transform::Transform;
 
 use crate::steps::{self, Step};
-use crate::{Change, Selection};
+use crate::{BlockCommand, Change, Selection};
 
 const MAX_EVENTS: usize = 100;
 /// Old events are dropped in batches of this size, which is cheaper than one at a time.
@@ -47,7 +47,18 @@ impl Event {
     }
 }
 
+/// Where an edit comes from. Only edits of the same kind are taken back together.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    Page,
+    /// Holding down the key that moves a block counts as one move.
+    Blocks(BlockCommand),
+    /// Every other command is a step of its own.
+    Command,
+}
+
 struct LastEdit {
+    source: Source,
     time: f64,
     ranges: Vec<(usize, usize)>,
 }
@@ -57,14 +68,16 @@ pub struct History {
     done: Vec<Event>,
     undone: Vec<Event>,
     last: Option<LastEdit>,
+    /// Whether the last change was an undo, which can be redone.
+    after_undo: bool,
 }
 
 impl History {
-    pub fn record(&mut self, transform: &Transform<Dyn>, before: Selection, time: f64) {
-        let continues = self
-            .last
-            .as_ref()
-            .is_some_and(|last| last.time >= time - GROUP_DELAY_MS && touches(transform, &last.ranges));
+    pub fn record(&mut self, transform: &Transform<Dyn>, before: Selection, time: f64, source: Source) {
+        let continues = source != Source::Command
+            && self.last.as_ref().is_some_and(|last| {
+                last.source == source && last.time >= time - GROUP_DELAY_MS && touches(transform, &last.ranges)
+            });
         if !continues {
             self.done.push(Event::new(before));
             let excess = self.done.len().saturating_sub(MAX_EVENTS);
@@ -76,21 +89,37 @@ impl History {
             event.add(transform);
         }
         self.undone.clear();
+        self.after_undo = false;
         self.last = Some(LastEdit {
+            source,
             time,
             ranges: changed_ranges(transform),
         });
     }
 
+    /// Adds steps to the last change, whichever way it went.
+    pub fn amend(&mut self, transform: &Transform<Dyn>) {
+        let events = if self.after_undo {
+            &mut self.undone
+        } else {
+            &mut self.done
+        };
+        if let Some(event) = events.last_mut() {
+            event.add(transform);
+        }
+    }
+
     pub fn undo(&mut self, doc: &mut DynamicNode, current: Selection) -> Option<Change> {
         let change = move_event(&mut self.done, &mut self.undone, doc, current)?;
         self.last = None;
+        self.after_undo = true;
         Some(change)
     }
 
     pub fn redo(&mut self, doc: &mut DynamicNode, current: Selection) -> Option<Change> {
         let change = move_event(&mut self.undone, &mut self.done, doc, current)?;
         self.last = None;
+        self.after_undo = false;
         Some(change)
     }
 }

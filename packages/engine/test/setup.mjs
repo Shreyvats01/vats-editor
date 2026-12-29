@@ -1,15 +1,26 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { Schema } from "prosemirror-model";
 import { Engine, initSync } from "../wasm/vats_wasm.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url));
-const { outputFiles } = await build({
-  entryPoints: [new URL("../src/schema.ts", import.meta.url).pathname],
-  write: false,
+const packageDir = new URL("../", import.meta.url).pathname;
+
+/** Compiles the TypeScript of the package, without the libraries that the tests import as well. */
+const compiled = `${packageDir}node_modules/.cache/tests/source-${process.pid}.mjs`;
+mkdirSync(`${packageDir}node_modules/.cache/tests`, { recursive: true });
+await build({
+  stdin: {
+    contents: ["schema", "document-schema", "block-ids"].map((name) => `export * from "./src/${name}";`).join("\n"),
+    resolveDir: packageDir,
+  },
+  outfile: compiled,
+  bundle: true,
+  packages: "external",
   format: "esm",
 });
-const { schemaToJson } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
+export const source = await import(compiled);
+const { schemaToJson } = source;
 
 initSync({ module: read("../wasm/vats_wasm_bg.wasm") });
 
@@ -19,7 +30,7 @@ export const sample = schema.nodeFromJSON(JSON.parse(read("fixtures/v1-sample.js
 
 const engines = [];
 export const createEngine = (doc) => {
-  const engine = new Engine(schemaToJson(schema), JSON.stringify(doc));
+  const engine = new Engine(schemaToJson(doc.type.schema ?? schema), JSON.stringify(doc));
   engines.push(engine);
   return engine;
 };

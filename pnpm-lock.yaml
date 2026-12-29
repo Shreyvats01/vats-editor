@@ -163,6 +163,9 @@ importers:
       prosemirror-model:
         specifier: ^1.26.0
         version: 1.26.0
+      prosemirror-schema-list:
+        specifier: ^1.5.0
+        version: 1.6.1
       prosemirror-state:
         specifier: ^1.4.4
         version: 1.4.4

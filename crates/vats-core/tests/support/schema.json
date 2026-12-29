@@ -1,0 +1,239 @@
+{
+  "topNode": "doc",
+  "nodes": {
+    "paragraph": {
+      "content": "inline*",
+      "group": "block",
+      "attrs": {
+        "id": {
+          "default": null
+        }
+      }
+    },
+    "blockquote": {
+      "content": "block+",
+      "group": "block",
+      "defining": true,
+      "attrs": {
+        "id": {
+          "default": null
+        }
+      }
+    },
+    "bulletList": {
+      "content": "listItem+",
+      "group": "block list",
+      "attrs": {
+        "tight": {
+          "default": true
+        }
+      }
+    },
+    "doc": {
+      "content": "block+",
+      "attrs": {}
+    },
+    "hardBreak": {
+      "group": "inline",
+      "inline": true,
+      "linebreakReplacement": true,
+      "attrs": {}
+    },
+    "heading": {
+      "content": "inline*",
+      "group": "block",
+      "defining": true,
+      "attrs": {
+        "id": {
+          "default": null
+        },
+        "level": {
+          "default": 1
+        }
+      }
+    },
+    "listItem": {
+      "content": "paragraph block*",
+      "defining": true,
+      "attrs": {
+        "id": {
+          "default": null
+        }
+      }
+    },
+    "orderedList": {
+      "content": "listItem+",
+      "group": "block list",
+      "attrs": {
+        "tight": {
+          "default": true
+        },
+        "start": {
+          "default": 1
+        },
+        "type": {
+          "default": null
+        }
+      }
+    },
+    "text": {
+      "group": "inline",
+      "attrs": {}
+    },
+    "image": {
+      "group": "block",
+      "attrs": {
+        "id": {
+          "default": null
+        },
+        "src": {
+          "default": null
+        },
+        "alt": {
+          "default": null
+        },
+        "title": {
+          "default": null
+        },
+        "width": {
+          "default": null
+        },
+        "height": {
+          "default": null
+        }
+      }
+    },
+    "taskList": {
+      "content": "taskItem+",
+      "group": "block list",
+      "attrs": {}
+    },
+    "taskItem": {
+      "content": "paragraph block*",
+      "defining": true,
+      "attrs": {
+        "id": {
+          "default": null
+        },
+        "checked": {
+          "default": false
+        }
+      }
+    },
+    "horizontalRule": {
+      "group": "block",
+      "attrs": {
+        "id": {
+          "default": null
+        }
+      }
+    },
+    "codeBlock": {
+      "content": "text*",
+      "marks": "",
+      "group": "block",
+      "defining": true,
+      "code": true,
+      "attrs": {
+        "id": {
+          "default": null
+        },
+        "language": {
+          "default": null
+        },
+        "theme": {
+          "default": null
+        },
+        "showLineNumbers": {
+          "default": false
+        }
+      },
+      "whitespace": "pre"
+    },
+    "youtube": {
+      "group": "block",
+      "attrs": {
+        "id": {
+          "default": null
+        },
+        "src": {
+          "default": null
+        },
+        "start": {
+          "default": 0
+        },
+        "width": {
+          "default": 640
+        },
+        "height": {
+          "default": 480
+        }
+      }
+    },
+    "twitter": {
+      "group": "block",
+      "attrs": {
+        "id": {
+          "default": null
+        },
+        "src": {
+          "default": null
+        }
+      }
+    },
+    "math": {
+      "marks": "",
+      "group": "inline",
+      "inline": true,
+      "atom": true,
+      "attrs": {
+        "latex": {
+          "default": ""
+        }
+      }
+    }
+  },
+  "marks": {
+    "link": {
+      "inclusive": false,
+      "attrs": {
+        "href": {
+          "default": null
+        },
+        "title": {
+          "default": null
+        }
+      }
+    },
+    "textStyle": {
+      "attrs": {
+        "color": {
+          "default": null
+        }
+      }
+    },
+    "bold": {
+      "attrs": {}
+    },
+    "code": {
+      "excludes": "_",
+      "attrs": {}
+    },
+    "italic": {
+      "attrs": {}
+    },
+    "strike": {
+      "attrs": {}
+    },
+    "underline": {
+      "attrs": {}
+    },
+    "highlight": {
+      "attrs": {
+        "color": {
+          "default": null
+        }
+      }
+    }
+  }
+}
