@@ -7,7 +7,7 @@ import { build, context } from "esbuild";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lab = join(root, "lab");
 const dist = join(lab, "dist");
-const wasm = join(root, "wasm/vats_wasm_bg.wasm");
+const files = ["vats_wasm_bg.wasm", "vats_convert_wasm_bg.wasm"];
 mkdirSync(dist, { recursive: true });
 
 const options = {
@@ -27,10 +27,10 @@ const page = async (define) => {
     .replace("/* script */", () => outputFiles[0].text.replaceAll("</script", "<\\/script"));
 };
 
-cpSync(wasm, join(dist, "vats_wasm_bg.wasm"));
+for (const name of files) cpSync(join(root, "wasm", name), join(dist, name));
 writeFileSync(join(dist, "index.html"), await page({}));
 // Everything in a single file, to open on a phone.
-const base64 = readFileSync(wasm).toString("base64");
+const base64 = Object.fromEntries(files.map((name) => [name, readFileSync(join(root, "wasm", name), "base64")]));
 writeFileSync(join(dist, "phone.html"), await page({ WASM_BASE64: JSON.stringify(base64) }));
 
 if (process.argv.includes("--serve")) {

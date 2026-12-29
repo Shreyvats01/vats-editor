@@ -1,0 +1,25 @@
+[package]
+name = "prosemirror"
+version = "0.5.2"
+authors = [
+    "Johannes Wilm <johannes@fiduswriter.org>",
+    "Mustafa J <mustafa.0x@gmail.com>",
+    "Daniel Seiler <me@dseiler.eu>",
+]
+edition = "2021"
+license = "MIT"
+description = "A Rust implementation of ProseMirror's document model and transform pipeline"
+repository = "https://github.com/fiduswriter/prosemirror-rs"
+publish = false
+
+[dependencies]
+derivative = "2.2.0"
+thiserror = "1.0"
+displaydoc = "0.2"
+derive-new = "0.5"
+serde_json = { version = "1.0.53", features = ["preserve_order"] }
+indexmap = { version = "2.14.0", features = ["serde"] }
+serde = { version = "1.0.97", features = ["derive"] }
+
+[lints.clippy]
+all = "allow"

@@ -1,8 +1,9 @@
 import type { Mark, Node, NodeType } from "prosemirror-model";
-import { type EditorState, TextSelection, type Transaction } from "prosemirror-state";
+import type { EditorState, Transaction } from "prosemirror-state";
 import { Step } from "prosemirror-transform";
 import { type DirectEditorProps, EditorView } from "prosemirror-view";
 import init, { Engine, type InitInput, __wbg_reset_state } from "../wasm/vats_wasm.js";
+import { selectionAt } from "./block-selection";
 import { schemaToJson } from "./schema";
 
 interface Edit {
@@ -10,6 +11,16 @@ interface Edit {
   anchor: number;
   head: number;
   time: number;
+  /** Follows from a change the engine made itself, and is undone along with it. */
+  joins: boolean;
+}
+
+export type BlockCommand = "moveUp" | "moveDown" | "duplicate" | "delete" | "nest" | "unnest";
+
+export interface SearchOptions {
+  matchCase?: boolean;
+  /** Skips matches that are only part of a word. */
+  wholeWord?: boolean;
 }
 
 export interface LinkedEditorOptions {
@@ -27,6 +38,11 @@ const FROM_ENGINE = "fromEngine";
 /** Rust text cannot hold half an emoji. The replacement has the same length, so positions still agree. */
 const encode = (value: unknown) =>
   JSON.stringify(value, (_, part) => (typeof part === "string" ? (part.toWellFormed?.() ?? part) : part));
+
+const send = (engine: Engine, edit: Edit) => {
+  if (edit.joins) engine.amend(edit.steps);
+  else engine.apply(edit.steps, edit.anchor, edit.head, edit.time);
+};
 
 /**
  * A ProseMirror view whose document is mirrored in the Rust engine.
@@ -64,7 +80,7 @@ export class LinkedEditor {
     try {
       const engine = this.#create(doc);
       this.#engine = engine;
-      for (const edit of this.#waiting) engine.apply(edit.steps, edit.anchor, edit.head, edit.time);
+      for (const edit of this.#waiting) send(engine, edit);
       this.#check();
     } catch (error) {
       this.#restart(error);
@@ -81,10 +97,11 @@ export class LinkedEditor {
     const { state, transactions } = this.view.state.applyTransaction(tr);
     this.view.updateState(state);
 
+    const joins = Boolean(tr.getMeta(FROM_ENGINE));
     const steps = transactions.filter((tr) => !tr.getMeta(FROM_ENGINE)).flatMap((tr) => tr.steps);
     if (steps.length) {
       const { anchor, head } = selection;
-      this.#report({ steps: encode(steps), anchor, head, time: this.#timeOf(tr) });
+      this.#report({ steps: encode(steps), anchor, head, time: this.#timeOf(tr), joins });
     }
     this.#options.onChange?.(state);
   }
@@ -103,7 +120,7 @@ export class LinkedEditor {
       return;
     }
     try {
-      this.#engine?.apply(edit.steps, edit.anchor, edit.head, edit.time);
+      if (this.#engine) send(this.#engine, edit);
       this.#check();
     } catch (error) {
       this.#restart(error);
@@ -153,9 +170,7 @@ export class LinkedEditor {
   #transaction({ steps, selection }: { steps: unknown[]; selection?: { anchor: number; head: number } }) {
     const { schema, tr } = this.view.state;
     for (const step of steps) tr.step(Step.fromJSON(schema, step));
-    if (selection) {
-      tr.setSelection(TextSelection.between(tr.doc.resolve(selection.anchor), tr.doc.resolve(selection.head)));
-    }
+    if (selection) tr.setSelection(selectionAt(tr.doc, selection.anchor, selection.head));
     return tr.setMeta(FROM_ENGINE, true).scrollIntoView();
   }
 
@@ -165,6 +180,33 @@ export class LinkedEditor {
 
   setBlockType(type: NodeType, attrs: Record<string, unknown> | null = null) {
     this.#run((engine, anchor, head) => engine.setBlockType(anchor, head, type.name, encode(attrs), Date.now()));
+  }
+
+  /** Changes the blocks that the selection touches as a whole. */
+  editBlocks(command: BlockCommand) {
+    this.#run((engine, anchor, head) => engine.editBlocks(anchor, head, command, Date.now()));
+  }
+
+  /** Moves the blocks that the selection touches to a position between other blocks. */
+  moveBlocks(target: number) {
+    this.#run((engine, anchor, head) => engine.moveBlocks(anchor, head, target, Date.now()));
+  }
+
+  /** Turns the blocks that the selection touches into another type of text, a list or a quote. */
+  turnInto(type: NodeType, attrs: Record<string, unknown> = {}) {
+    this.#run((engine, anchor, head) => engine.turnInto(anchor, head, type.name, encode(attrs), Date.now()));
+  }
+
+  /** Where a text is on the page. Finds nothing until the engine has loaded. */
+  find(text: string, { matchCase = false, wholeWord = false }: SearchOptions = {}): { from: number; to: number }[] {
+    const ends = this.#engine?.find(text.toWellFormed?.() ?? text, matchCase, wholeWord) ?? new Uint32Array();
+    return Array.from({ length: ends.length / 2 }, (_, i) => ({ from: ends[2 * i] ?? 0, to: ends[2 * i + 1] ?? 0 }));
+  }
+
+  replaceAll(text: string, replacement: string, { matchCase = false, wholeWord = false }: SearchOptions = {}) {
+    this.#run((engine, anchor, head) =>
+      engine.replaceAll(text, matchCase, wholeWord, replacement, anchor, head, Date.now()),
+    );
   }
 
   undo() {

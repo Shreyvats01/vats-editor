@@ -77,13 +77,12 @@ pub fn set_block_type(
     attrs: &Value,
 ) -> Result<(), Error> {
     let (from, to) = ordered(range);
-    let wanted = node_type.create(attrs.clone(), None, None).attrs_json();
     let mut blocks = Vec::new();
     transform.doc.nodes_between(
         from,
         to,
         &mut |node, pos, _, _| {
-            if node.is_textblock() && (node.r#type() != node_type || node.attrs_json() != wanted) {
+            if node.is_textblock() && !node.same_markup(&in_type(node, node_type, attrs)) {
                 blocks.push((pos, node.clone()));
             }
             true
@@ -93,6 +92,15 @@ pub fn set_block_type(
     blocks
         .into_iter()
         .try_for_each(|(pos, block)| change_block(transform, pos, &block, node_type, attrs))
+}
+
+/// An empty block of the new type, which is still the same block to whoever refers to it.
+fn in_type(block: &DynamicNode, node_type: DynamicNodeType, attrs: &Value) -> DynamicNode {
+    let changed = node_type.create(attrs.clone(), None, block.marks());
+    match block.attrs.get("id") {
+        Some(id) if changed.attrs.get("id").is_some() => changed.with_attr("id", id.clone()),
+        _ => changed,
+    }
 }
 
 /// How line breaks inside a block have to change to survive in the new type.
@@ -147,7 +155,7 @@ fn change_block(
         transform.mapping.map(pos, 1),
         transform.mapping.map(pos + block.node_size(), 1),
     );
-    let changed = node_type.create(attrs.clone(), None, block.marks());
+    let changed = in_type(block, node_type, attrs);
     let step = Step::ReplaceAround(ReplaceAroundStep {
         span: Span { from: start, to: end },
         gap_from: start + 1,

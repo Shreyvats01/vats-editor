@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { chromium, devices } from "@playwright/test";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const port = "3210";
@@ -13,8 +13,8 @@ const server = spawn("node", ["scripts/build-lab.mjs", "--serve"], {
 const text = "the quick brown fox jumps over the lazy dog and keeps running through the long grass until evening";
 const at = (values, share) => values[Math.floor(values.length * share)] ?? 0;
 
-const measure = async (browser, blocks, slowdown, place) => {
-  const page = await browser.newPage();
+const measure = async (browser, blocks, slowdown, place, device = {}) => {
+  const page = await browser.newPage(device);
   await page.goto(`http://localhost:${port}`);
   await page.evaluate(
     async ([blocks, place]) => {
@@ -68,6 +68,8 @@ try {
   await measure(browser, 1000, 1, "start");
   await measure(browser, 1000, 4, "end");
   await measure(browser, 5000, 1, "end");
+  // Comes within 1 ms of the entry-level Android phone the first version was tested on.
+  await measure(browser, 1000, 6, "start", devices["Pixel 7"]);
   await browser.close();
   if (budgeted > 16) {
     console.error("TOO SLOW: the budget is 16 ms for 95% of keys at 1,000 blocks");

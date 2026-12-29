@@ -1,2 +1,8 @@
-export { LinkedEditor, type LinkedEditorOptions } from "./linked-editor";
+export { blockIds, createId, isBlock, withBlockIds } from "./block-ids";
+export { BlockSelection } from "./block-selection";
+export type { Format } from "./convert";
+export { documentSchema, safeUrl } from "./document-schema";
+export { Editor, type EditorOptions } from "./editor";
+export { type BlockCommand, LinkedEditor, type LinkedEditorOptions, type SearchOptions } from "./linked-editor";
 export { schemaToJson } from "./schema";
+export type { SearchState } from "./search";
