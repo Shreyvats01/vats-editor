@@ -213,8 +213,13 @@ test("a click ticks a task, and undo takes it back", async ({ lab, page }) => {
 
 test("Tab leaves the editor where it has nothing to indent", async ({ lab, page }) => {
   await lab.open([p("text")]);
+  await page.evaluate(() => {
+    const next = document.createElement("button");
+    next.textContent = "After the editor";
+    document.querySelector("#editor")?.after(next);
+  });
   await lab.press("Tab");
-  expect(await page.evaluate(() => document.activeElement?.classList.contains("ProseMirror"))).toBe(false);
+  await expect(page.getByRole("button", { name: "After the editor" })).toBeFocused();
 });
 
 test("stays in step through a long run of random block commands", async ({ lab, page }) => {
