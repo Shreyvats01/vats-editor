@@ -1,8 +1,8 @@
-import { EditorProvider } from "@tiptap/react";
+import { EditorProvider, useCurrentEditor } from "@tiptap/react";
 import type { EditorProviderProps, JSONContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import { createStore, Provider } from "jotai";
-import { createContext, forwardRef, useContext, useRef } from "react";
+import { createContext, forwardRef, useContext, useEffect, useRef } from "react";
 import type { FC, ReactNode } from "react";
 import tunnel from "tunnel-rat";
 import { novelStore } from "../utils/store";
@@ -51,6 +51,20 @@ export type EditorContentProps = Omit<EditorProviderProps, "content"> & {
   readonly initialContent?: JSONContent;
 };
 
+/** Tiptap only reads `editable` when it creates the editor, so later changes are passed on here. */
+const EditableSync: FC<{ readonly editable: boolean }> = ({ editable }) => {
+  const { editor } = useCurrentEditor();
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || editor.isEditable === editable) return;
+    editor.setEditable(editable, false);
+    // An empty transaction lets menus and handles redraw without reporting a content change.
+    editor.view.dispatch(editor.state.tr);
+  }, [editor, editable]);
+
+  return null;
+};
+
 export const EditorContent = forwardRef<HTMLDivElement, EditorContentProps>(
   ({ className, children, initialContent, ...rest }, ref) => {
     const store = useEditorStore();
@@ -76,6 +90,7 @@ export const EditorContent = forwardRef<HTMLDivElement, EditorContentProps>(
           onCreate={onCreate}
           content={initialContent}
         >
+          {rest.editable !== undefined && <EditableSync editable={rest.editable} />}
           {children}
         </EditorProvider>
       </div>

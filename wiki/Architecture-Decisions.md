@@ -43,7 +43,7 @@ vats-editor/
 
 - **Status**: Accepted
 - **Context**: Legacy rich text wrappers relied on a single module-level store singleton. When developers rendered multiple editors on the same page, typing in one editor triggered state updates and slash command dropdowns in the other. Additionally, global keydown listeners hijacked arrow keys from outside forms.
-- **Decision**: Introduce a per-instance Jotai store provided by `<EditorRoot store={...}>` and accessible via `EditorStoreContext`. Store instances and tunnel references are tracked via `WeakMap` objects keyed to the ProseMirror `Editor` instance. Keyboard events are delegated specifically to the active editor via `handleCommandNavigation`.
+- **Decision**: Introduce a per-instance Jotai store provided by `<EditorRoot store={...}>` and accessible via `EditorStoreContext`. Store instances and tunnel references are tracked via `WeakMap` objects keyed to the ProseMirror `Editor` instance. The slash command extension of the active editor handles its own keyboard events.
 - **Alternatives Considered**:
   - *Module-level global store*: Caused cross-editor race conditions and multi-editor state bugs.
   - *Standard React Context without Jotai*: Caused excessive re-renders of the entire editor tree on every keystroke.

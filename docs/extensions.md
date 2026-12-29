@@ -24,7 +24,6 @@ import {
   Command,
   renderItems,
   createSuggestionItems,
-  handleCommandNavigation,
   type SuggestionItem,
   type TwitterOptions,
   type MathematicsOptions,
@@ -361,6 +360,8 @@ export const customCodeBlock = CodeBlock.configure({
 });
 ```
 
+The built-in formatter covers JSON only. The Format button appears for JSON, and for every language once you pass your own `formatCode`.
+
 ---
 
 ## Slash Command Setup
@@ -369,7 +370,10 @@ The slash command feature pairs the `Command` extension with helper functions:
 
 - `renderItems`: Factory configuring the Tippy popup for the slash menu.
 - `createSuggestionItems`: Type-safe helper for building suggestion item lists.
-- `handleCommandNavigation`: Intercepts `ArrowUp`, `ArrowDown`, and `Enter` key events on the editor view to drive menu navigation.
+
+The extension handles the arrow keys, Enter and Escape by itself. It stays closed inside code blocks. To make items findable by other words, pass them to `EditorCommandItem` with `keywords={item.searchTerms}`.
+
+> `handleCommandNavigation` is deprecated and does nothing since 1.0.1. In 1.0.0 it stopped the arrow keys from reaching the menu. Remove it from `editorProps.handleDOMEvents`.
 
 ### Complete Setup Example
 

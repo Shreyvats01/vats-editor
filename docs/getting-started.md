@@ -128,7 +128,6 @@ import {
   Placeholder,
   TiptapLink,
   UpdatedImage,
-  handleCommandNavigation,
   type EditorInstance,
   type JSONContent,
 } from "@vats-editor/core";
@@ -158,9 +157,6 @@ export default function NovelEditor({ initialContent, onChange }: EditorProps) {
           extensions={extensions}
           className="min-h-[450px] w-full rounded-md border border-neutral-200 bg-white p-8 dark:border-neutral-800 dark:bg-neutral-900"
           editorProps={{
-            handleDOMEvents: {
-              keydown: (_view, event) => handleCommandNavigation(event),
-            },
             attributes: {
               class: "prose dark:prose-invert focus:outline-none max-w-full",
             },

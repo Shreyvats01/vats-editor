@@ -1,19 +1,37 @@
 import { Node, mergeAttributes, nodePasteRule } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewRendererOptions } from "@tiptap/react";
 import { Tweet } from "react-tweet";
-export const TWITTER_REGEX_GLOBAL = /(https?:\/\/)?(www\.)?(twitter|x)\.com\/([a-zA-Z0-9_]{1,15})(\/status\/(\d+))?(\/\S*)?/g;
-export const TWITTER_REGEX = /^https?:\/\/(www\.)?(twitter|x)\.com\/([a-zA-Z0-9_]{1,15})(\/status\/(\d+))?(\/\S*)?$/;
 
-export const isValidTwitterUrl = (url: string) => {
-  return url.match(TWITTER_REGEX);
-};
+const POST_URL = /(?:https?:\/\/)?(?:www\.)?(?:twitter|x)\.com\/[a-zA-Z0-9_]{1,15}\/status\/\d+(?:[/?#]\S*)?/g;
+export const TWITTER_REGEX = new RegExp(`^${POST_URL.source}$`);
+
+export const isValidTwitterUrl = (url: string) => TWITTER_REGEX.test(url);
+
+/** Finds links to posts, skipping longer addresses that end the same way, such as `netflix.com` or `my-x.com`. */
+const findPosts = (text: string) =>
+  [...text.matchAll(POST_URL)]
+    .filter(({ index }) => index === 0 || !/[\w.@/-]/.test(text.charAt(index - 1)))
+    .map((match) => ({ index: match.index, text: match[0] }));
+
+const isWebUrl = (url?: string) => /^https?:\/\//.test(url ?? "");
 
 const TweetComponent = ({ node }: { node: Partial<ReactNodeViewRendererOptions> }) => {
   const url = (node?.attrs as Record<string, string>)?.src;
   const tweetId = url?.match(/status\/(\d+)/)?.[1];
 
+  // Nodes without a post still hold a link the reader needs, for example a profile.
   if (!tweetId) {
-    return null;
+    return (
+      <NodeViewWrapper>
+        {isWebUrl(url) ? (
+          <a href={url} target="_blank" rel="noopener noreferrer">
+            {url}
+          </a>
+        ) : (
+          url
+        )}
+      </NodeViewWrapper>
+    );
   }
 
   return (
@@ -140,7 +158,7 @@ export const Twitter = Node.create<TwitterOptions>({
 
           return commands.insertContent({
             type: this.name,
-            attrs: options,
+            attrs: { src: isWebUrl(options.src) ? options.src : `https://${options.src}` },
           });
         },
     };
@@ -153,11 +171,9 @@ export const Twitter = Node.create<TwitterOptions>({
 
     return [
       nodePasteRule({
-        find: TWITTER_REGEX_GLOBAL,
+        find: findPosts,
         type: this.type,
-        getAttributes: (match) => {
-          return { src: match[0] };
-        },
+        getAttributes: ([url]) => ({ src: isWebUrl(url) ? url : `https://${url}` }),
       }),
     ];
   },

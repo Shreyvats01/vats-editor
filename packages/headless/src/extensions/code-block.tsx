@@ -76,6 +76,7 @@ export const CodeBlock = CodeBlockLowlight.extend<CodeBlockOptions>({
       languageClassPrefix: "language-",
       exitOnTripleEnter: true,
       exitOnArrowDown: true,
+      exitOnArrowUp: true,
       defaultLanguage: null,
       lowlight: createLowlight(common),
       languages: DEFAULT_LANGUAGES,

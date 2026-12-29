@@ -1,26 +1,53 @@
-/**
- * Zero-dependency, memory-safe code formatting utilities for Vats Editor.
- */
+import type { Editor } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
+import type { Node } from "@tiptap/pm/model";
 
 export type CodeFormatterFn = (
   code: string,
   language?: string | null,
 ) => Promise<string> | string;
 
+const JSON_TOKENS = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s"{}[\],:]+/g;
+
 /**
- * Formats a JSON string with 2-space indentation.
+ * Formats a JSON string with 2-space indentation. Only whitespace changes, so long numbers,
+ * duplicate keys and escape sequences survive. Invalid JSON is returned as it is.
  */
 export const formatJson = (code: string): string => {
   try {
-    const parsed = JSON.parse(code);
-    return JSON.stringify(parsed, null, 2);
+    JSON.parse(code);
   } catch {
     return code;
   }
+
+  const tokens = code.match(JSON_TOKENS) ?? [];
+  let depth = 0;
+  let result = "";
+  const newLine = () => `\n${"  ".repeat(depth)}`;
+
+  tokens.forEach((token, index) => {
+    if (token === "{" || token === "[") {
+      depth++;
+      const isEmpty = /[}\]]/.test(tokens[index + 1]?.[0] ?? "");
+      result += isEmpty ? token : token + newLine();
+    } else if (token === "}" || token === "]") {
+      depth--;
+      const isEmpty = /[{[]/.test(tokens[index - 1]?.[0] ?? "");
+      result += isEmpty ? token : newLine() + token;
+    } else if (token === ",") {
+      result += token + newLine();
+    } else {
+      result += token === ":" ? ": " : token;
+    }
+  });
+
+  return result;
 };
 
 /**
  * Formats JavaScript / TypeScript code with structured indentation.
+ * @deprecated Works line by line and changes template literals. Pass a real formatter, such as
+ * Prettier, to the `formatCode` option of `CodeBlock` instead.
  */
 export const formatJavaScript = (code: string): string => {
   const lines = code.split("\n");
@@ -62,6 +89,7 @@ export const formatJavaScript = (code: string): string => {
 
 /**
  * Formats HTML / XML markup with tag indentation.
+ * @deprecated Changes whitespace inside `<pre>` and inline text. Use the `formatCode` option instead.
  */
 export const formatHtml = (code: string): string => {
   const tokens = code.replace(/>\s*</g, ">\n<").split("\n");
@@ -112,6 +140,7 @@ export const formatHtml = (code: string): string => {
 
 /**
  * Formats CSS / SCSS rules with indentation.
+ * @deprecated Breaks values that contain `;` or braces, such as data URLs. Use the `formatCode` option instead.
  */
 export const formatCss = (code: string): string => {
   const lines = code
@@ -145,6 +174,7 @@ export const formatCss = (code: string): string => {
 
 /**
  * Formats SQL queries with uppercase keywords and clause indentation.
+ * @deprecated Also changes text inside string literals. Use the `formatCode` option instead.
  */
 export const formatSql = (code: string): string => {
   const sqlKeywords = [
@@ -183,43 +213,42 @@ export const formatSql = (code: string): string => {
   return formatted;
 };
 
+const isJson = (language?: string | null) => language?.toLowerCase().trim() === "json";
+
 /**
- * Default built-in code formatting dispatcher based on language.
+ * The built-in formatter. It covers JSON, and returns every other language unchanged because
+ * formatting code safely needs a real parser.
  */
-export const defaultFormatCode: CodeFormatterFn = (
-  code: string,
-  language?: string | null,
-): string => {
-  if (!code || !code.trim()) return code;
+export const defaultFormatCode: CodeFormatterFn = (code, language) => (isJson(language) ? formatJson(code) : code);
 
-  const lang = (language || "").toLowerCase().trim();
+/** Whether a "Format" control can do anything for this language. */
+export const canFormatCode = (formatter: CodeFormatterFn | undefined, language?: string | null) =>
+  Boolean(formatter && formatter !== defaultFormatCode) || isJson(language);
 
-  switch (lang) {
-    case "json":
-      return formatJson(code);
-    case "js":
-    case "javascript":
-    case "ts":
-    case "typescript":
-    case "jsx":
-    case "tsx":
-      return formatJavaScript(code);
-    case "html":
-    case "xml":
-    case "svg":
-      return formatHtml(code);
-    case "css":
-    case "scss":
-    case "less":
-      return formatCss(code);
-    case "sql":
-      return formatSql(code);
-    case "py":
-    case "python":
-      // Normalize tab indentation to 4 spaces for Python
-      return code.replace(/\t/g, "    ");
-    default:
-      // Default indentation cleanup
-      return code;
-  }
+/**
+ * Formats a code block in place, as one undo step. Resolves with `false` when nothing changed,
+ * including when the code was edited while an async formatter was running.
+ */
+export const formatCodeBlock = async ({
+  editor,
+  node,
+  getPos,
+  formatter = defaultFormatCode,
+}: {
+  editor: Editor;
+  node: Node;
+  getPos: () => number | undefined;
+  formatter?: CodeFormatterFn;
+}): Promise<boolean> => {
+  const code = node.textContent;
+  const formatted = await formatter(code, node.attrs.language);
+  if (!formatted || formatted === code || editor.isDestroyed) return false;
+
+  const pos = getPos();
+  if (pos === undefined || editor.state.doc.nodeAt(pos)?.textContent !== code) return false;
+
+  // A text node, not parsed content: code such as `<div>` must never be read as HTML.
+  const { schema, tr } = editor.state;
+  editor.view.dispatch(closeHistory(tr.replaceWith(pos + 1, pos + 1 + code.length, schema.text(formatted))));
+  return true;
 };

@@ -67,9 +67,6 @@ import { EditorContent, type EditorContentProps } from "@vats-editor/core";
   extensions={defaultExtensions}
   className="prose-container"
   editorProps={{
-    handleDOMEvents: {
-      keydown: (_view, event) => handleCommandNavigation(event),
-    },
     attributes: {
       class: "prose dark:prose-invert focus:outline-none",
     },
@@ -244,7 +241,7 @@ function CustomButton() {
 
 ### Navigation and Event Helpers
 
-- `handleCommandNavigation(event: KeyboardEvent): boolean`: Dispatches synthetic keyboard events (`ArrowUp`, `ArrowDown`, `Enter`) to the command list, preventing default editor cursor movement while navigating slash commands.
+- `handleCommandNavigation(event: KeyboardEvent): boolean`: Deprecated since 1.0.1 and does nothing. The slash command extension handles its own keys, so remove this from `handleDOMEvents`.
 
 ### Content Serialization Helpers
 
