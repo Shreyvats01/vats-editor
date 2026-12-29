@@ -291,7 +291,7 @@ test("stays in step through a long run of random block commands", async ({ lab, 
   ];
   for (let i = 0; i < 500; i++) {
     if (below(3) === 0) {
-      for (const char of ["a", "word", "- ", "1. ", "[] ", "> ", "**b**", "😀"][below(8)] ?? "") {
+      for (const char of ["a", "word", "- ", "1. ", "[] ", "> ", "**b**", "\u{1F600}"][below(8)] ?? "") {
         await page.keyboard.insertText(char);
       }
     } else await lab.press(keys[below(keys.length)] ?? "Enter");

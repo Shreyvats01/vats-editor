@@ -21,7 +21,7 @@ const typeQuickly = async (lab: Lab, pause: number) => {
   await wait();
   await lab.press("Enter");
   await wait();
-  await lab.page.keyboard.insertText("😀");
+  await lab.page.keyboard.insertText("\u{1F600}");
   await wait();
   await lab.press("Backspace");
   await wait();
@@ -29,7 +29,8 @@ const typeQuickly = async (lab: Lab, pause: number) => {
   await lab.page.waitForTimeout(400);
   return lab.page.evaluate(() => {
     const view = "plain" in window ? (window.plain as typeof window.lab.linked.view) : window.lab.linked.view;
-    return view.state.doc.toString();
+    // Written out, because an emoji in the message of a failed test has crashed the runner of GitHub.
+    return view.state.doc.toString().replace(/\p{Extended_Pictographic}/gu, "(emoji)");
   });
 };
 
@@ -40,10 +41,10 @@ for (const pause of [0, 40, 300]) {
     await lab.open();
     const withEngine = await typeQuickly(lab, pause);
     await usePlainProseMirror(lab);
-    expect(withEngine).toBe(await typeQuickly(lab, pause));
-    // ProseMirror leaves Enter to the keyboard of an iPhone and only steps in after 200 ms. A simulated
-    // iPhone has no such keyboard, so faster keys land on the old line. The lab page checks a real one.
-    const simulatedIPhone = isMobile && browserName === "webkit";
-    if (!simulatedIPhone || pause > 200) expect(withEngine).toBe(intended);
+    expect(withEngine).toBe(intended);
+    // On an iPhone, Safari ignores Enter after text it has just written, and ProseMirror only steps in after
+    // 200 ms. Faster text then lands on the old line. See enterOnPhones, which the plain editor goes without.
+    const isIPhone = isMobile && browserName === "webkit";
+    if (!isIPhone || pause > 200) expect(await typeQuickly(lab, pause)).toBe(intended);
   });
 }

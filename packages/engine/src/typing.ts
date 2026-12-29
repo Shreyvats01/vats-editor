@@ -173,6 +173,15 @@ export const enterOnPhones = () => {
     isPressing = false;
     return Boolean(isHandled);
   };
+  /** Carries out an Enter that the browser ignored, before whatever comes next. */
+  const catchUp = (view: EditorView, { timeStamp }: Event) => {
+    const missed = waiting?.defaultPrevented ? null : waiting;
+    waiting = null;
+    if (!missed) return false;
+    press(view, missed.shiftKey);
+    doneAt = timeStamp;
+    return true;
+  };
 
   return new Plugin({
     props: {
@@ -187,11 +196,7 @@ export const enterOnPhones = () => {
       handleDOMEvents: {
         keydown(view, event) {
           if (!isIPhone || !view.editable) return false;
-          if (waiting && !waiting.defaultPrevented) {
-            press(view, waiting.shiftKey);
-            doneAt = event.timeStamp;
-          }
-          waiting = null;
+          catchUp(view, event);
           const { key, keyCode, isComposing, ctrlKey, altKey, metaKey } = event;
           if (key !== "Enter" || keyCode !== 13 || isComposing || ctrlKey || altKey || metaKey) return false;
           doneAt = Number.NEGATIVE_INFINITY;
@@ -206,8 +211,18 @@ export const enterOnPhones = () => {
           return true;
         },
         beforeinput(view, event) {
-          if (event.inputType === "insertParagraph" || event.inputType === "insertLineBreak") waiting = null;
-          if (event.inputType !== "insertLineBreak" || event.isComposing || !press(view, true)) return false;
+          const { inputType, data, isComposing } = event;
+          if (inputType === "insertParagraph" || inputType === "insertLineBreak") waiting = null;
+          // Dictated words and suggestions come without a key. The browser would still put them on the old line.
+          if (inputType === "insertText" && data && !isComposing && catchUp(view, event)) {
+            const { from, to } = view.state.selection;
+            const insert = () => view.state.tr.insertText(data, from, to).scrollIntoView();
+            if (!view.someProp("handleTextInput", (handle) => handle(view, from, to, data, insert)))
+              view.dispatch(insert());
+            event.preventDefault();
+            return true;
+          }
+          if (inputType !== "insertLineBreak" || isComposing || !press(view, true)) return false;
           if (isIPhone) doneAt = event.timeStamp;
           event.preventDefault();
           return true;
