@@ -102,7 +102,7 @@ for (const operation of operationNames) {
         const { name, tr } = randomEdit(doc, schema, random, random.chance(0.6) ? operation : undefined);
         if (!tr.docChanged) continue;
         check(name);
-        engine.apply(stepsJson(tr.steps), 0, 0, i * 1000);
+        engine.apply(stepsJson(tr.steps), 0, 0, i * 1000, false);
         doc = tr.doc;
         assert.equal(engine.size, doc.content.size);
         assert.deepEqual(engineDoc(engine), plain(doc));
@@ -146,7 +146,7 @@ test("accepts and refuses the same steps", (t) => {
       check(`${outcome} ${step.constructor.name}`);
       let applied = true;
       try {
-        engine.apply(stepsJson([step]), 0, 0, i * 1000);
+        engine.apply(stepsJson([step]), 0, 0, i * 1000, false);
       } catch (error) {
         assert.ok(!(error instanceof WebAssembly.RuntimeError), `crashed on ${JSON.stringify(step)}`);
         applied = false;
@@ -221,7 +221,7 @@ test("undo and redo give the same documents", (t) => {
         const { name, tr: edit } = randomEdit(state.doc, schema, random, random.chance(0.5) ? "type" : undefined);
         if (!edit.docChanged) continue;
         check(`edit: ${name}`);
-        engine.apply(stepsJson(edit.steps), ...current(), time);
+        engine.apply(stepsJson(edit.steps), ...current(), time, false);
         const tr = state.tr.setTime(time);
         for (const step of edit.steps) tr.step(step);
         state = state.apply(tr);

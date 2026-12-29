@@ -544,7 +544,7 @@ fn undo_takes_back_one_command_at_a_time() {
     session.turn_into(selection, "bulletList", &json!({}), 100.0).unwrap();
     assert_page(&page(&session), "- three\none\ntwo");
     let steps = json!([{ "stepType": "replace", "from": 3, "to": 3, "slice": { "content": [{ "type": "text", "text": "x" }] } }]);
-    session.apply(&steps.to_string(), selection, 150.0).unwrap();
+    session.apply(&steps.to_string(), selection, 150.0, false).unwrap();
     let mut undone = Vec::new();
     while session.undo(selection).is_some() {
         undone.push(page(&session));
