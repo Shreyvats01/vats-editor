@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Version 2 of changesets/action needs Changesets CLI 3 and other input names. Upgrade it by hand.
+      - dependency-name: changesets/action
+        update-types: ["version-update:semver-major"]
     groups:
       github-actions:
         patterns: ["*"]
