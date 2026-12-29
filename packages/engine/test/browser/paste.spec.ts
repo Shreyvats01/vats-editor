@@ -123,8 +123,8 @@ test("copying between editors keeps everything", async ({ lab, browserName }) =>
 });
 
 test("pastes what the browser itself copied from another page", async ({ lab, browserName }) => {
-  test.skip(browserName === "webkit", "Playwright has no clipboard in WebKit");
   await prepare(lab);
+  test.skip(browserName === "webkit", "Playwright has no clipboard in WebKit");
   await lab.page.evaluate(() => {
     const other = document.createElement("article");
     other.innerHTML = "<h2>Title</h2><p>Some <b>bold</b> and <i>italic</i> text</p><ul><li>one</li><li>two</li></ul>";
