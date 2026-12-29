@@ -133,7 +133,7 @@ test("a whole block gets a color, saved by its name", async ({ editor, page }) =
 
 test("a copied link leads back to its block", async ({ editor, page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard");
-  await editor.setContent(`${three}${"<p>filler</p>".repeat(80)}<p>the last one</p>`);
+  await editor.setContent(`${three}${"<p>filler</p>".repeat(150)}<p>the last one</p>`);
   await openMenu(editor, "one");
   await page.keyboard.press("Escape");
   await openMenu(editor, "the last one");

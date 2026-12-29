@@ -245,3 +245,34 @@ test("dark and light follow the reader, and the choice is kept", async ({ editor
   await expect(editor.button("Light colors")).toBeVisible();
   expect(await background()).not.toBe(light);
 });
+
+test("skipping blocks out of sight changes nothing that can be seen", async ({ editor }) => {
+  const sizes = () =>
+    editor.surface.evaluate((surface) =>
+      Array.from(surface.children, (block) => {
+        const { top, height } = block.getBoundingClientRect();
+        return [Math.round(top + scrollY), Math.round(height)];
+      }),
+    );
+  await editor.surface.locator(".vats-math .katex").waitFor();
+  await editor.surface.locator("img").scrollIntoViewIfNeeded();
+  await editor.surface.locator(".hljs-keyword").first().waitFor();
+  const before = await sizes();
+  await editor.surface.evaluate((surface) => surface.classList.add("vats-long"));
+  for (const block of await editor.surface.locator("> *").all()) await block.scrollIntoViewIfNeeded();
+  expect(await sizes()).toEqual(before);
+});
+
+test("finds and shows words far away in a long page", async ({ editor, page }) => {
+  await editor.setContent(`<p>start</p>${"<p>filler that takes some lines on a phone</p>".repeat(400)}<h2>needle</h2>`);
+  await expect(editor.surface).toHaveClass(/vats-long/);
+  await editor.caret("start");
+  await page.keyboard.press("ControlOrMeta+f");
+  await editor.type("needle");
+  await expect(editor.surface.getByRole("heading")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("End");
+  await editor.type(" found");
+  await expect(editor.surface.getByRole("heading")).toHaveText("needle found");
+  await expect(editor.surface.getByRole("heading")).toBeInViewport({ ratio: 1 });
+});
