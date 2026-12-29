@@ -30,6 +30,8 @@ const selectBeforeFocus = (view: EditorView, event: MouseEvent) => {
   const inside = view.posAtCoords({ left: event.clientX, top: event.clientY })?.inside ?? -1;
   const node = inside < 0 ? null : view.state.doc.nodeAt(inside);
   if (!node?.isAtom || !node.isBlock || !NodeSelection.isSelectable(node)) return false;
+  // WebKit also puts a caret where the mouse went, which replaces this selection. Stop that here.
+  event.preventDefault();
   view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, inside)).setMeta("pointer", true));
   view.focus();
   return false;
