@@ -1,0 +1,141 @@
+.vats-editor {
+  position: relative;
+  background: var(--vats-paper);
+  color: var(--vats-ink);
+  font-family: var(--vats-font);
+  font-size: var(--vats-size);
+  line-height: 1.6;
+}
+.vats-editor *,
+.vats-editor *::before,
+.vats-editor *::after {
+  box-sizing: border-box;
+}
+.vats-page {
+  position: relative;
+  max-width: calc(var(--vats-width) + 2 * var(--vats-gutter));
+  margin-inline: auto;
+}
+.vats-title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 var(--vats-gutter);
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 2.5em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+  resize: none;
+  overflow: hidden;
+}
+.vats-title::placeholder {
+  color: var(--vats-quiet);
+  opacity: 0.55;
+}
+
+.vats-content {
+  position: relative;
+  min-height: 60vh;
+  padding: 1.25em var(--vats-gutter) 28vh;
+  outline: 0;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  caret-color: var(--vats-accent);
+}
+.vats-content[contenteditable="false"] {
+  min-height: 0;
+}
+.vats-content ::selection,
+.vats-content::selection {
+  background: light-dark(rgb(11 107 69 / 0.2), rgb(98 207 159 / 0.3));
+}
+.vats-content > :first-child {
+  margin-top: 0;
+}
+.vats-content > * + * {
+  margin-top: 0.5em;
+}
+
+/* An empty line says what can be done with it. */
+.vats-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--vats-quiet);
+  opacity: 0.75;
+  font-weight: inherit;
+  pointer-events: none;
+}
+
+/* Whole blocks that are selected. */
+.vats-selected {
+  position: relative;
+}
+.vats-selected::after {
+  content: "";
+  position: absolute;
+  inset: -2px -6px;
+  border-radius: var(--vats-round);
+  background: var(--vats-selected);
+  pointer-events: none;
+}
+li.vats-selected::after {
+  inset-inline-start: -1.6em;
+}
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+.ProseMirror-hideselection {
+  caret-color: transparent;
+}
+.vats-held {
+  background: light-dark(rgb(11 107 69 / 0.2), rgb(98 207 159 / 0.3));
+}
+.vats-linked {
+  border-radius: var(--vats-round);
+  outline: 2px solid var(--vats-accent);
+  outline-offset: 4px;
+}
+.vats-match {
+  background: var(--vats-yellow-back);
+}
+.vats-match-current {
+  background: light-dark(#ffc845, #a07a10);
+}
+.vats-editor .ProseMirror-dropcursor {
+  color: var(--vats-accent);
+}
+.vats-editor .ProseMirror-separator {
+  display: inline !important;
+  border: 0 !important;
+  margin: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.vats-notice {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 0;
+  bottom: 24px;
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  margin-inline: auto;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--vats-ink);
+  color: var(--vats-paper);
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+}
+.vats-notice[data-shown] {
+  opacity: 1;
+}

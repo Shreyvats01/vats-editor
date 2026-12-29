@@ -1,0 +1,577 @@
+.vats-popup,
+.vats-dock {
+  color: var(--vats-ink);
+  font-family: var(--vats-font);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.vats-popup {
+  position: fixed;
+  z-index: 50;
+  inset: 0 auto auto 0;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--vats-line);
+  border-radius: 10px;
+  background: var(--vats-raised);
+  box-shadow: var(--vats-shadow);
+  overflow: visible;
+  outline: 0;
+}
+/* Nothing shows before it has its place. */
+.vats-popup:not([data-placed]) {
+  opacity: 0;
+}
+.vats-editor :is(button, a, input, select, textarea, [role="slider"]):focus-visible {
+  outline: 2px solid var(--vats-accent);
+  outline-offset: 1px;
+}
+.vats-editor
+  :is(.vats-title, .vats-image-caption, .vats-form input, .vats-form textarea, .vats-find input):focus-visible {
+  outline: 0;
+}
+
+/* Lists of things to choose */
+.vats-slash {
+  width: 288px;
+}
+.vats-scroll,
+.vats-menu > div {
+  max-height: min(380px, var(--vats-room, 380px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+}
+.vats-menu > div {
+  max-height: min(460px, var(--vats-room, 460px));
+}
+.vats-menu {
+  min-width: 232px;
+}
+.vats-group {
+  padding: 8px 9px 4px;
+  color: var(--vats-quiet);
+  font-size: 12px;
+  font-weight: 600;
+}
+.vats-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: var(--vats-round);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.vats-item span {
+  flex: 1;
+}
+.vats-item svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.75;
+  color: var(--vats-quiet);
+}
+.vats-item[aria-selected="true"],
+.vats-menu .vats-item:focus {
+  background: var(--vats-hover);
+  outline: 0;
+}
+.vats-item[aria-selected="true"] svg,
+.vats-menu .vats-item:focus svg {
+  color: inherit;
+}
+.vats-item[aria-checked="true"] span {
+  color: var(--vats-accent);
+  font-weight: 600;
+}
+.vats-item[aria-checked="true"] svg {
+  color: var(--vats-accent);
+}
+.vats-item-back {
+  color: var(--vats-quiet);
+  font-weight: 600;
+}
+.vats-item.vats-danger:focus {
+  color: var(--vats-danger);
+}
+.vats-item kbd {
+  color: var(--vats-quiet);
+  font: inherit;
+  font-size: 12.5px;
+}
+.vats-slash kbd {
+  font-family: var(--vats-font-mono);
+  font-size: 12px;
+}
+.vats-item .vats-more {
+  width: 15px;
+  height: 15px;
+}
+.vats-menu hr {
+  height: 1px;
+  margin: 5px 9px;
+  border: 0;
+  background: var(--vats-line);
+}
+.vats-nothing {
+  padding: 9px;
+  color: var(--vats-quiet);
+}
+
+/* Buttons with an icon */
+.vats-tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: none;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--vats-round);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.vats-tool svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+}
+.vats-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.vats-tool[aria-pressed="true"] {
+  background: var(--vats-selected);
+  color: var(--vats-accent);
+}
+.vats-turn svg {
+  width: 14px;
+  height: 14px;
+  color: var(--vats-quiet);
+}
+.vats-word {
+  font-size: 12px;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .vats-tool:not(:disabled, [aria-pressed="true"]):hover,
+  .vats-tool[aria-expanded="true"] {
+    background: var(--vats-hover);
+  }
+  /* What a button does, and its shortcut. */
+  .vats-editor [data-tip]:is(:hover, :focus-visible)::after {
+    content: attr(data-tip) / "";
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 7px);
+    left: 50%;
+    translate: -50% 0;
+    padding: 4px 8px;
+    border-radius: var(--vats-round);
+    background: var(--vats-ink);
+    color: var(--vats-paper);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: pre;
+    pointer-events: none;
+    animation: vats-tip 0s 0.45s both;
+  }
+  .vats-editor [data-tip][aria-expanded="true"]::after {
+    content: none;
+  }
+}
+@keyframes vats-tip {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.vats-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 4px;
+}
+.vats-color-sample {
+  display: grid;
+  padding: 2px;
+  border-radius: 4px;
+}
+
+/* Colors */
+.vats-menu:has(.vats-colors) {
+  min-width: 0;
+}
+.vats-colors {
+  width: 200px;
+}
+.vats-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding: 0 4px 6px;
+}
+.vats-swatches .vats-group {
+  grid-column: 1 / -1;
+  padding-inline: 4px;
+}
+.vats-swatches button {
+  position: relative;
+  height: 32px;
+  border: 1px solid var(--vats-line);
+  border-radius: var(--vats-round);
+  background: none;
+  color: var(--vats-ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.vats-swatches button[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--vats-accent);
+}
+.vats-editor :is(.vats-swatches [data-kind="text"], .vats-color-sample) {
+  color: var(--swatch-text, inherit);
+}
+.vats-editor :is(.vats-swatches [data-kind="highlight"], .vats-color-sample) {
+  background: var(--swatch-back, none);
+}
+:is([data-kind="text"][data-color="gray"], [data-text="gray"]) {
+  --swatch-text: var(--vats-gray);
+}
+:is([data-kind="text"][data-color="brown"], [data-text="brown"]) {
+  --swatch-text: var(--vats-brown);
+}
+:is([data-kind="text"][data-color="orange"], [data-text="orange"]) {
+  --swatch-text: var(--vats-orange);
+}
+:is([data-kind="text"][data-color="yellow"], [data-text="yellow"]) {
+  --swatch-text: var(--vats-yellow);
+}
+:is([data-kind="text"][data-color="green"], [data-text="green"]) {
+  --swatch-text: var(--vats-green);
+}
+:is([data-kind="text"][data-color="blue"], [data-text="blue"]) {
+  --swatch-text: var(--vats-blue);
+}
+:is([data-kind="text"][data-color="purple"], [data-text="purple"]) {
+  --swatch-text: var(--vats-purple);
+}
+:is([data-kind="text"][data-color="pink"], [data-text="pink"]) {
+  --swatch-text: var(--vats-pink);
+}
+:is([data-kind="text"][data-color="red"], [data-text="red"]) {
+  --swatch-text: var(--vats-red);
+}
+:is([data-kind="highlight"][data-color="gray"], [data-highlight="gray"]) {
+  --swatch-back: var(--vats-gray-back);
+}
+:is([data-kind="highlight"][data-color="brown"], [data-highlight="brown"]) {
+  --swatch-back: var(--vats-brown-back);
+}
+:is([data-kind="highlight"][data-color="orange"], [data-highlight="orange"]) {
+  --swatch-back: var(--vats-orange-back);
+}
+:is([data-kind="highlight"][data-color="yellow"], [data-highlight="yellow"]) {
+  --swatch-back: var(--vats-yellow-back);
+}
+:is([data-kind="highlight"][data-color="green"], [data-highlight="green"]) {
+  --swatch-back: var(--vats-green-back);
+}
+:is([data-kind="highlight"][data-color="blue"], [data-highlight="blue"]) {
+  --swatch-back: var(--vats-blue-back);
+}
+:is([data-kind="highlight"][data-color="purple"], [data-highlight="purple"]) {
+  --swatch-back: var(--vats-purple-back);
+}
+:is([data-kind="highlight"][data-color="pink"], [data-highlight="pink"]) {
+  --swatch-back: var(--vats-pink-back);
+}
+:is([data-kind="highlight"][data-color="red"], [data-highlight="red"]) {
+  --swatch-back: var(--vats-red-back);
+}
+
+/* Beside a block */
+.vats-handle {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  translate: -100% -50%;
+  padding-inline-end: 5px;
+  color: var(--vats-quiet);
+}
+.vats-handle .vats-tool {
+  min-width: 24px;
+  height: 26px;
+  padding: 0 3px;
+}
+.vats-handle .vats-tool:hover {
+  color: var(--vats-ink);
+}
+.vats-grip {
+  cursor: grab;
+  touch-action: none;
+}
+.vats-dragging,
+.vats-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.vats-dragging .vats-selected {
+  opacity: 0.4;
+}
+.vats-drop-line {
+  position: absolute;
+  z-index: 6;
+  height: 3px;
+  translate: 0 -50%;
+  border-radius: 2px;
+  background: var(--vats-accent);
+  pointer-events: none;
+}
+.vats-ghost {
+  position: fixed;
+  z-index: 70;
+  inset: 0 auto auto 0;
+  max-height: 160px;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0.65;
+  pointer-events: none;
+  list-style-position: inside;
+}
+
+/* Forms and cards */
+.vats-form form {
+  display: grid;
+  gap: 6px;
+  width: min(340px, calc(100vw - 24px));
+  padding: 12px;
+}
+.vats-form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.vats-form :is(input, textarea),
+.vats-find input {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid light-dark(#8a958f, #6f7b75);
+  border-radius: var(--vats-round);
+  background: var(--vats-paper);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.vats-form textarea {
+  font-family: inherit;
+}
+.vats-form :is(input, textarea):focus,
+.vats-find input:focus {
+  border-color: var(--vats-accent);
+  box-shadow: 0 0 0 1px var(--vats-accent);
+  outline: 0;
+}
+.vats-form :is(input, textarea)::placeholder,
+.vats-find input::placeholder {
+  color: var(--vats-quiet);
+  opacity: 1;
+}
+.vats-form [aria-invalid="true"] {
+  border-color: var(--vats-danger);
+}
+.vats-form p {
+  margin: 0;
+  font-size: 13px;
+}
+.vats-problem {
+  color: var(--vats-danger);
+}
+.vats-hint {
+  color: var(--vats-quiet);
+}
+.vats-equation {
+  max-width: 100%;
+  padding: 8px 2px;
+  overflow-x: auto;
+  font-size: 17px;
+}
+.vats-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 4px;
+}
+.vats-button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: var(--vats-round);
+  background: var(--vats-accent);
+  color: var(--vats-on-accent);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.vats-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.vats-quiet {
+  border-color: var(--vats-line);
+  background: none;
+  color: var(--vats-ink);
+  font-weight: 500;
+}
+.vats-link-card > div {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 4px;
+}
+.vats-link-card a {
+  max-width: 260px;
+  padding: 0 8px;
+  overflow: hidden;
+  color: var(--vats-accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Find and replace */
+.vats-find {
+  position: fixed;
+  z-index: 40;
+  top: max(12px, var(--vats-top, 12px));
+  right: 16px;
+  display: grid;
+  gap: 6px;
+  width: min(460px, calc(100vw - 32px));
+  padding: 8px;
+  border: 1px solid var(--vats-line);
+  border-radius: 10px;
+  background: var(--vats-raised);
+  box-shadow: var(--vats-shadow);
+  font-size: 14px;
+}
+.vats-find > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.vats-find > div + div {
+  gap: 6px;
+}
+.vats-find input {
+  flex: 1;
+}
+.vats-find output {
+  min-width: 66px;
+  padding: 0 6px;
+  color: var(--vats-quiet);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Tools above the keyboard of a phone */
+.vats-dock {
+  position: fixed;
+  z-index: 45;
+  inset: auto 0 0;
+  display: flex;
+  gap: 2px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-top: 1px solid var(--vats-line);
+  background: var(--vats-raised);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vats-dock .vats-tool {
+  min-width: 42px;
+  height: 42px;
+}
+.vats-dock .vats-tool svg {
+  width: 20px;
+  height: 20px;
+}
+.vats-dock .vats-turn svg {
+  width: 15px;
+  height: 15px;
+}
+@media (hover: none) and (pointer: coarse) {
+  .vats-item {
+    min-height: 44px;
+  }
+  .vats-toolbar .vats-tool,
+  .vats-link-card .vats-tool,
+  .vats-find .vats-tool {
+    min-width: 40px;
+    height: 42px;
+  }
+  .vats-find > div {
+    flex-wrap: wrap;
+  }
+  .vats-find input {
+    flex: 1 0 60%;
+  }
+  .vats-swatches button {
+    height: 42px;
+  }
+  .vats-colors {
+    width: 260px;
+  }
+  .vats-button {
+    min-height: 42px;
+  }
+  /* Smaller text makes iPhones zoom in. */
+  .vats-form :is(input, textarea),
+  .vats-find input,
+  .vats-image-caption {
+    font-size: 16px;
+  }
+  .vats-code-bar :is(select, button) {
+    height: 38px;
+  }
+}
+@media (max-width: 480px) {
+  .vats-toolbar .vats-tool {
+    min-width: 28px;
+    padding: 0 5px;
+  }
+}
+@media print {
+  .vats-handle,
+  .vats-popup,
+  .vats-dock,
+  .vats-find,
+  .vats-code-bar button {
+    display: none !important;
+  }
+}
