@@ -1,0 +1,70 @@
+name: 🎲 Fuzzing
+
+# Looks for input that breaks the readers of Markdown and HTML.
+on:
+  push:
+    paths:
+      - "crates/vats-convert/**"
+      - ".github/workflows/fuzz.yaml"
+  schedule:
+    - cron: "43 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_FUZZ_VERSION: 0.13.2
+  SECONDS_PER_TARGET: ${{ github.event_name == 'push' && '60' || '1200' }}
+
+jobs:
+  fuzz:
+    name: 🎲 ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [html, markdown, document]
+    defaults:
+      run:
+        working-directory: crates/vats-convert
+    steps:
+      - name: ⬇️ Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 🦀 Setup Nightly Rust
+        run: rustup toolchain install nightly --profile minimal
+
+      - name: 📦 Cache Fuzzer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-fuzz
+          key: cargo-fuzz-${{ env.CARGO_FUZZ_VERSION }}
+
+      # What earlier runs found interesting is where the next one starts.
+      - name: 📦 Cache Corpus
+        uses: actions/cache@v4
+        with:
+          path: crates/vats-convert/fuzz/corpus/${{ matrix.target }}
+          key: corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: corpus-${{ matrix.target }}-
+
+      - name: 🔗 Install cargo-fuzz
+        run: command -v cargo-fuzz || cargo install cargo-fuzz --version "$CARGO_FUZZ_VERSION" --locked
+
+      - name: 🎲 Fuzz
+        run: >
+          cargo +nightly fuzz run ${{ matrix.target }} --
+          -max_total_time="$SECONDS_PER_TARGET" -max_len=2000 -timeout=5 -dict=fuzz/words.dict
+
+      - name: ⬆️ Keep Failing Input
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failing-${{ matrix.target }}
+          path: crates/vats-convert/fuzz/artifacts
