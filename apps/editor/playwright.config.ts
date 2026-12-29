@@ -39,7 +39,7 @@ export default defineConfig<{ version: typeof version }>({
   timeout: 30_000,
   expect: { timeout: 5_000 },
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
-  use: { baseURL: `http://localhost:${PORT}`, colorScheme: "light" },
+  use: { baseURL: `http://localhost:${PORT}`, colorScheme: "light", screenshot: process.env.CI ? "only-on-failure" : "off" },
   projects,
   webServer: {
     command: "node scripts/build.mjs --serve",
