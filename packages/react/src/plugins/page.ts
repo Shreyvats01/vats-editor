@@ -21,6 +21,20 @@ const leaveLast = (state: EditorState, view?: EditorView) => {
   return selection.empty && Boolean(last.type.spec.code) && view?.endOfTextblock("down") !== false;
 };
 
+/**
+ * ProseMirror focuses the page when the mouse goes down, and selects an image once it is up. In between, Safari
+ * scrolls to the old selection, which is the start of the page if nobody has written there yet.
+ */
+const selectBeforeFocus = (view: EditorView, event: MouseEvent) => {
+  if (view.hasFocus() || (event.target as Element).closest?.("input, textarea, select, button")) return false;
+  const inside = view.posAtCoords({ left: event.clientX, top: event.clientY })?.inside ?? -1;
+  const node = inside < 0 ? null : view.state.doc.nodeAt(inside);
+  if (!node?.isAtom || !node.isBlock || !NodeSelection.isSelectable(node)) return false;
+  view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, inside)).setMeta("pointer", true));
+  view.focus();
+  return false;
+};
+
 export interface PageActions {
   link(): boolean;
   blockMenu(): boolean;
@@ -70,7 +84,8 @@ export const pageBehavior = (actions: PageActions) => [
     props: {
       handleDOMEvents: {
         mousedown(view, event) {
-          if (event.target !== view.dom || !view.editable || event.button !== 0) return false;
+          if (!view.editable || event.button !== 0) return false;
+          if (event.target !== view.dom) return selectBeforeFocus(view, event);
           const last = view.state.doc.lastChild;
           const bottom = view.dom.lastElementChild?.getBoundingClientRect().bottom ?? 0;
           if (!last || event.clientY <= bottom) return false;

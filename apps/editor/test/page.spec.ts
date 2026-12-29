@@ -1,3 +1,4 @@
+import { PNG_DATA_URL } from "../../web/e2e/editor";
 import { type Editor2, expect, test } from "./version-2";
 
 const source = (editor: Editor2) => editor.page.getByRole("tabpanel");
@@ -43,6 +44,29 @@ test("a click below the text goes on writing there", async ({ editor, page }) =>
   await page.mouse.click(box.x + 40, box.y + box.height + 160);
   await editor.type("end");
   expect(await editor.blocks()).toEqual(["codeBlock: code", "paragraph: after", "paragraph: end"]);
+});
+
+test("the first click on an image or a divider leaves the page where it is", async ({ editor, page }) => {
+  const lines = Array.from({ length: 30 }, (_, i) => ({
+    type: "paragraph",
+    content: [{ type: "text", text: `${i}` }],
+  }));
+  for (const block of [
+    { type: "image", attrs: { src: PNG_DATA_URL, width: 200, height: 100 } },
+    { type: "horizontalRule" },
+  ]) {
+    await editor.setContent({ type: "doc", content: [...lines, block, ...lines] });
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement).blur();
+      document.querySelector(".vats-content :is(img, hr)")?.scrollIntoView({ block: "center" });
+    });
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(300);
+    await editor.surface.locator("img, hr").click();
+    await expect(editor.surface.locator(".ProseMirror-selectednode")).toHaveCount(1);
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => window.scrollY), block.type).toBe(before);
+  }
 });
 
 test("the arrow key leads out of code at the end of the page", async ({ editor, page }) => {
