@@ -18,7 +18,7 @@ import { type DocumentSchema, documentSchema } from "./document-schema";
 import { type BlockCommand, LinkedEditor, type LinkedEditorOptions, alone } from "./linked-editor";
 import { insert, pasting } from "./paste";
 import { Search, searchHighlights } from "./search";
-import { typingKeys, typingRules } from "./typing";
+import { enterOnPhones, typingKeys, typingRules } from "./typing";
 
 const { nodes, marks }: DocumentSchema = documentSchema;
 
@@ -62,6 +62,7 @@ export class Editor {
       doc: doc ? withBlockIds(withColorNames(doc)) : undefined,
       schema: documentSchema,
       plugins: [
+        enterOnPhones(),
         ...plugins,
         pasting(this.#convert),
         typingRules(),

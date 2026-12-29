@@ -186,6 +186,37 @@ test("the keyboard of a phone works on selected blocks", async ({ lab, page }) =
   expect(await lab.outline()).toBe("one\nthree");
 });
 
+test("Enter acts at once in code and on selected blocks, and only once", async ({ lab, page }) => {
+  await lab.open([{ type: "codeBlock", content: [{ type: "text", text: "a" }] }, p("end")]);
+  await lab.cursorIn("a");
+  await lab.press("Enter");
+  await page.keyboard.press("b");
+  expect(await lab.blocks()).toEqual(["codeBlock: a\nb", "paragraph: end"]);
+  await lab.cursorIn("end");
+  await lab.press("Escape");
+  await lab.press("Enter");
+  await expect(page.locator(".vats-selected")).toHaveCount(0);
+  // ProseMirror gives iPhones 200 ms to handle Enter themselves.
+  await page.waitForTimeout(300);
+  expect(await lab.blocks()).toEqual(["codeBlock: a\nb", "paragraph: end"]);
+});
+
+test("Shift and Enter break the line once, and never start a paragraph", async ({ lab, page }) => {
+  await lab.open([p("one"), p("two")]);
+  await lab.cursorIn("one");
+  await lab.press("Shift+Enter");
+  await page.waitForTimeout(300);
+  await lab.type("x");
+  await lab.press("Shift+Enter");
+  await page.keyboard.press("y");
+  await page.waitForTimeout(300);
+  expect(await lab.blocks()).toEqual(["paragraph: one<br>x<br>y", "paragraph: two"]);
+  await lab.press("Shift+Enter");
+  await lab.press("Enter");
+  await lab.type("z");
+  expect(await lab.blocks()).toEqual(["paragraph: one<br>x<br>y<br>", "paragraph: z", "paragraph: two"]);
+});
+
 test("selected blocks grow out of a list one level at a time", async ({ lab, page }) => {
   await lab.open([p("top"), list("bulletList", ["a", list("bulletList", "b", "c")], "d"), p("end")]);
   const selected = page.locator(".vats-selected");

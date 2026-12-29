@@ -9,7 +9,7 @@ import {
 import { InputRule, inputRules, textblockTypeInputRule, undoInputRule } from "prosemirror-inputrules";
 import type { MarkType, NodeType } from "prosemirror-model";
 import { liftListItem, splitListItem } from "prosemirror-schema-list";
-import { type Command, TextSelection } from "prosemirror-state";
+import { type Command, Plugin, TextSelection } from "prosemirror-state";
 import { canJoin, findWrapping } from "prosemirror-transform";
 import { isItem } from "./block-ids";
 import { type DocumentSchema, documentSchema } from "./document-schema";
@@ -141,4 +141,49 @@ export const typingKeys: Record<string, Command> = {
   Backspace: chainCommands(undoInputRule, leaveList, toText, baseKeymap.Backspace as Command),
   Tab: indentCode,
   "Shift-Tab": outdentCode,
+};
+
+/** Also iPads, which say they are a Mac. This is how ProseMirror tells. */
+const isIPhone =
+  typeof navigator !== "undefined" &&
+  /Apple Computer/.test(navigator.vendor) &&
+  (/Mobile\/\w+/.test(navigator.userAgent) || navigator.maxTouchPoints > 2);
+
+const enter = (shiftKey: boolean) => new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, shiftKey });
+
+/**
+ * On phones, ProseMirror leaves Enter to the browser, which keeps the keyboard in the right state, and then looks
+ * for a new paragraph on the page. If there is none, iPhones get one 200 ms later. That is wrong where Enter does
+ * something else: in code, on selected blocks, and together with Shift.
+ */
+export const enterOnPhones = () => {
+  let lineBreakAt = Number.NEGATIVE_INFINITY;
+  return new Plugin({
+    props: {
+      // The paragraph that follows on iPhones, which a line break does not need.
+      handleKeyDown: (_, { key, isTrusted, timeStamp }) =>
+        key === "Enter" && !isTrusted && timeStamp - lineBreakAt < 250,
+      handleDOMEvents: {
+        keydown(view, event) {
+          lineBreakAt = Number.NEGATIVE_INFINITY;
+          const { key, keyCode, isComposing, ctrlKey, altKey, metaKey } = event;
+          if (!isIPhone || key !== "Enter" || keyCode !== 13 || isComposing || ctrlKey || altKey || metaKey)
+            return false;
+          const { selection } = view.state;
+          if (selection instanceof TextSelection && !selection.$from.parent.type.spec.code) return false;
+          // Without Shift, which the keyboard also reports when it is about to write a capital.
+          if (!view.someProp("handleKeyDown", (handle) => handle(view, enter(false)))) return false;
+          event.preventDefault();
+          return true;
+        },
+        beforeinput(view, event) {
+          if (event.inputType !== "insertLineBreak" || event.isComposing) return false;
+          if (!view.someProp("handleKeyDown", (handle) => handle(view, enter(true)))) return false;
+          lineBreakAt = event.timeStamp;
+          event.preventDefault();
+          return true;
+        },
+      },
+    },
+  });
 };
