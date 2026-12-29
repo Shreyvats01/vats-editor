@@ -1,6 +1,6 @@
 import { chainCommands, toggleMark } from "prosemirror-commands";
 import { keymap } from "prosemirror-keymap";
-import type { MarkType, NodeType } from "prosemirror-model";
+import { type MarkType, type NodeType, Slice } from "prosemirror-model";
 import { type Command, EditorState, type Plugin } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { blockIds, isItem, withBlockIds } from "./block-ids";
@@ -12,8 +12,10 @@ import {
   selectBlocks,
   selectNextBlock,
 } from "./block-selection";
+import { type Converter, type Format, loadConverter } from "./convert";
 import { type DocumentSchema, documentSchema } from "./document-schema";
 import { type BlockCommand, LinkedEditor, type LinkedEditorOptions } from "./linked-editor";
+import { insert, pasting } from "./paste";
 import { Search, searchHighlights } from "./search";
 import { typingKeys, typingRules } from "./typing";
 
@@ -22,6 +24,11 @@ const { nodes, marks }: DocumentSchema = documentSchema;
 export interface EditorOptions extends Omit<LinkedEditorOptions, "state"> {
   /** A saved document, of this version or of version 1. */
   content?: unknown;
+  /**
+   * Where the converter for Markdown and HTML comes from. It is asked for when somebody first uses the
+   * editor. Without it, pasted pages come out less tidy.
+   */
+  converter?: () => LinkedEditorOptions["wasm"];
   /** These come before the plugins of the editor itself. */
   plugins?: Plugin[];
 }
@@ -42,14 +49,20 @@ const isMac = typeof navigator !== "undefined" && /Mac|iP(hone|[oa]d)/.test(navi
 export class Editor {
   readonly linked: LinkedEditor;
   readonly search: Search;
+  readonly #convert: () => Promise<Converter>;
 
-  constructor(place: HTMLElement, { content, plugins = [], ...options }: EditorOptions) {
+  constructor(place: HTMLElement, { content, plugins = [], converter, ...options }: EditorOptions) {
+    this.#convert = async () => {
+      if (!converter) throw new Error("This editor was made without a converter");
+      return loadConverter(converter);
+    };
     const doc = content ? documentSchema.nodeFromJSON(content) : nodes.doc.createAndFill();
     const state = EditorState.create({
       doc: doc ? withBlockIds(doc) : undefined,
       schema: documentSchema,
       plugins: [
         ...plugins,
+        pasting(this.#convert),
         typingRules(),
         keymap(this.#keys()),
         keymap(typingKeys),
@@ -169,6 +182,23 @@ export class Editor {
     // With nothing selected, a mark only applies to what is typed next, which is up to the page.
     if (state.selection.empty) toggleMark(type, attrs)(state, dispatch);
     else this.linked.toggleMark(type.create(attrs));
+  }
+
+  /** The page as Markdown or HTML. To save it, use the document itself, which keeps everything. */
+  async export(format: Format) {
+    const converter = await this.#convert();
+    return converter.write(this.view.state.doc, format);
+  }
+  /** Replaces the page. Undo brings the old one back. */
+  async import(text: string, format: Format) {
+    const doc = (await this.#convert()).read(text, format);
+    const { state } = this.view;
+    this.view.dispatch(state.tr.replaceWith(0, state.doc.content.size, withBlockIds(doc).content));
+  }
+  /** Puts something in place of the selection, the same way as when it is pasted. */
+  async insert(text: string, format: Format) {
+    const doc = (await this.#convert()).read(text, format);
+    insert(this.view, this.view.state, Slice.maxOpen(doc.content));
   }
 
   editBlocks(command: BlockCommand) {

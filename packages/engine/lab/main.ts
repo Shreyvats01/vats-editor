@@ -8,8 +8,8 @@ declare global {
   interface Window {
     lab: { editor: Editor; linked: LinkedEditor; load(content: unknown): void; restarts: string[]; keys: number[] };
   }
-  /** The compiled engine as base64, put in place by the build. Absent when it is a file of its own. */
-  const WASM_BASE64: string | undefined;
+  /** The compiled Rust as base64, put in place by the build. Absent when it is in files of its own. */
+  const WASM_BASE64: Record<string, string> | undefined;
 }
 
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector(selector) as T;
@@ -25,10 +25,10 @@ const button = (label: string, action: () => void) => {
   return node;
 };
 
-const wasm = () =>
+const wasm = (name: string) =>
   typeof WASM_BASE64 === "undefined"
-    ? new URL("vats_wasm_bg.wasm", document.baseURI)
-    : Uint8Array.from(atob(WASM_BASE64), (char) => char.charCodeAt(0));
+    ? new URL(name, document.baseURI)
+    : Uint8Array.from(atob(WASM_BASE64[name] ?? ""), (char) => char.charCodeAt(0));
 
 let editor: Editor;
 const restarts: string[] = [];
@@ -69,7 +69,8 @@ const load = (content: unknown) => {
   let started = 0;
   editor = new Editor(find("#editor"), {
     content,
-    wasm: wasm(),
+    wasm: wasm("vats_wasm_bg.wasm"),
+    converter: () => wasm("vats_convert_wasm_bg.wasm"),
     onChange: () => {
       showButtons();
       later();
