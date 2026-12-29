@@ -7,7 +7,9 @@ const paste = (lab: Lab, data: Clipboard) =>
   lab.page.evaluate((data) => {
     const clipboardData = new DataTransfer();
     for (const [type, value] of Object.entries(data)) clipboardData.setData(type, value);
-    const event = new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true });
+    const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    // Firefox leaves the clipboard of an event that a page made itself empty.
+    Object.defineProperty(event, "clipboardData", { value: clipboardData });
     window.lab.linked.view.dom.dispatchEvent(event);
   }, data);
 const html = (lab: Lab, html: string) => paste(lab, { "text/html": html, "text/plain": "plain" });
@@ -118,6 +120,22 @@ test("copying between editors keeps everything", async ({ lab, browserName }) =>
   await lab.press("ControlOrMeta+v");
   const once = "## Title\n\n```ts\na\n```\n\nend\n";
   await expect.poll(() => markdown(lab)).toBe(`${once}\n${once}`);
+});
+
+test("pastes what the browser itself copied from another page", async ({ lab, browserName }) => {
+  test.skip(browserName === "webkit", "Playwright has no clipboard in WebKit");
+  await prepare(lab);
+  await lab.page.evaluate(() => {
+    const other = document.createElement("article");
+    other.innerHTML = "<h2>Title</h2><p>Some <b>bold</b> and <i>italic</i> text</p><ul><li>one</li><li>two</li></ul>";
+    document.body.append(other);
+    (document.activeElement as HTMLElement).blur();
+    getSelection()?.selectAllChildren(other);
+  });
+  await lab.press("ControlOrMeta+c");
+  await lab.page.evaluate(() => window.lab.linked.view.focus());
+  await lab.press("ControlOrMeta+v");
+  await expect.poll(() => markdown(lab)).toBe("## Title\n\nSome **bold** and *italic* text\n\n- one\n- two\n");
 });
 
 test("pasting before the converter has loaded still lands in the right place", async ({ lab }) => {
