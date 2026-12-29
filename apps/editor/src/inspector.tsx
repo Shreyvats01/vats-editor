@@ -13,6 +13,9 @@ const names = Object.keys(FORMATS) as FormatName[];
 export const write = async (editor: Editor, format: FormatName) =>
   format === "json" ? JSON.stringify(editor.view.state.doc, null, 2) : editor.export(format);
 
+/** Pages shown inside of another one are often not allowed to. */
+export const canDownload = window.parent === window;
+
 export const download = (text: string, title: string, format: FormatName) => {
   const { file, type } = FORMATS[format];
   const link = document.createElement("a");
@@ -89,14 +92,16 @@ export const Inspector = ({
         >
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
         </button>
-        <button
-          type="button"
-          className="icon"
-          aria-label="Download source"
-          onClick={() => download(text, title, format)}
-        >
-          <Download aria-hidden />
-        </button>
+        {canDownload && (
+          <button
+            type="button"
+            className="icon"
+            aria-label="Download source"
+            onClick={() => download(text, title, format)}
+          >
+            <Download aria-hidden />
+          </button>
+        )}
         <button type="button" className="icon" aria-label="Close source" onClick={onClose}>
           <X aria-hidden />
         </button>

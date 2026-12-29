@@ -1,7 +1,7 @@
 import { type Editor, VatsEditor, countWords, useAutosave } from "@vats-editor/react";
 import { BookOpen, Ellipsis, Moon, PanelRight, Pencil, Sun } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { FORMATS, type FormatName, Inspector, download, write } from "./inspector";
+import { FORMATS, type FormatName, Inspector, canDownload, download, write } from "./inspector";
 import { type Page, forgetPage, loadPage, savePage } from "./storage";
 import { upload } from "./upload";
 
@@ -27,7 +27,9 @@ const useTheme = () => {
       const saved = localStorage.getItem("vats-theme");
       if (saved) return saved === "dark";
     } catch {}
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    // Some sites that show this page say which colors they use.
+    const { theme } = document.documentElement.dataset;
+    return theme ? theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
   useEffect(() => {
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
@@ -162,10 +164,14 @@ export const App = () => {
               {item("Copy as Markdown", () => copy("markdown"))}
               {item("Copy as HTML", () => copy("html"))}
               <hr />
-              {item("Download Markdown", print("markdown"))}
-              {item("Download HTML", print("html"))}
-              {item("Download JSON", print("json"))}
-              <hr />
+              {canDownload && (
+                <>
+                  {item("Download Markdown", print("markdown"))}
+                  {item("Download HTML", print("html"))}
+                  {item("Download JSON", print("json"))}
+                  <hr />
+                </>
+              )}
               {item("Open Markdown or HTML", () => picker.current?.click())}
               {item("Start over with the sample", startOver)}
               <hr />
