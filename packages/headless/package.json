@@ -1,6 +1,6 @@
 {
   "name": "@vats-editor/core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Vats Editor - Notion-style WYSIWYG editor built with Tiptap and Tailwind CSS",
   "license": "Apache-2.0",
   "type": "module",
